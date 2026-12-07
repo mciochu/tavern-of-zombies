@@ -1,3 +1,5 @@
+import type { BuildingIdentity } from './buildings.ts';
+
 export const Terrain = {
   Ground: 0,
   Road: 1,
@@ -24,6 +26,7 @@ export interface Feature {
   tunnel?: boolean;
   name?: string;
   osmId?: number;
+  building?: BuildingIdentity;
 }
 export interface World {
   n: number;
@@ -55,5 +58,5 @@ export interface Place {
 }
 export interface MapProvider {
   search(name: string): Promise<Place[]>;
-  load(place: Place, km: number): Promise<World>;
+  load(place: Place, km: number, progress?: (done: number, total: number) => void): Promise<World>;
 }

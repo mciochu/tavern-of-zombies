@@ -7,16 +7,22 @@ export type MapImporter = (
   elements: OsmElement[],
   bounds: Bounds,
   label: string,
+  resolution?: number,
 ) => World | Promise<World>;
 let sequence = 0;
 
-export async function backgroundImport(elements: OsmElement[], bounds: Bounds, label: string) {
+export async function backgroundImport(
+  elements: OsmElement[],
+  bounds: Bounds,
+  label: string,
+  resolution = 100,
+) {
   if (
     typeof Worker === 'undefined' ||
     typeof __MAP_WORKER_SOURCE__ === 'undefined' ||
-    elements.length < 500
+    (elements.length < 500 && resolution < 200)
   )
-    return importMap(elements, bounds, label);
+    return importMap(elements, bounds, label, resolution);
   const url = URL.createObjectURL(new Blob([__MAP_WORKER_SOURCE__], { type: 'text/javascript' }));
   let worker: Worker | undefined;
   let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -24,7 +30,7 @@ export async function backgroundImport(elements: OsmElement[], bounds: Bounds, l
     const active = new Worker(url);
     worker = active;
     const id = ++sequence;
-    const request: MapRequest = { id, elements, bounds, label };
+    const request: MapRequest = { id, elements, bounds, label, resolution };
     return await new Promise<World>((resolve, reject) => {
       active.onmessage = ({ data }: MessageEvent<MapResponse>) => {
         if (data.id !== id) return;
@@ -37,7 +43,7 @@ export async function backgroundImport(elements: OsmElement[], bounds: Bounds, l
       active.postMessage(request);
     });
   } catch {
-    return importMap(elements, bounds, label);
+    return importMap(elements, bounds, label, resolution);
   } finally {
     clearTimeout(timeout);
     worker?.terminate();

@@ -4,11 +4,11 @@ import type { Chunk } from '../world/chunks.ts';
 import type { State, Unit } from '../simulation/types.ts';
 import { Camera } from './camera.ts';
 import { TileLayer } from './map-tiles.ts';
-import { renderVectorMap } from './terrain.ts';
+import { paintVector, renderVectorMap, trace } from './terrain.ts';
 import { defenseIcon, markerColors, unitIcon } from './markers.ts';
 import { defensePosition, unitPosition } from '../world/surface.ts';
 import { cellMetres } from '../world/coordinates.ts';
-import type { World } from '../world/types.ts';
+import type { Feature, World } from '../world/types.ts';
 import type { DefenseKind } from '../simulation/types.ts';
 
 const palette = ['#25352b', '#788074', '#68736f', '#355c70', '#344d33', '#bd9464'];
@@ -43,6 +43,8 @@ export class CanvasRenderer implements Renderer {
   private survey?: HTMLCanvasElement;
   private tacticalMap?: HTMLCanvasElement;
   tactical = false;
+  selectedBuilding?: Feature;
+  private detailed?: { state: State; view: string; features: Feature[] };
   private readonly terrain = new Map<number, HTMLCanvasElement>();
   private readonly unitsByChunk = new Map<number, Unit[]>();
   private chunks = new Chunks(1);
@@ -121,10 +123,29 @@ export class CanvasRenderer implements Renderer {
     this.visibleChunks = visible.length;
     const geo = game.g.geography;
     const showMap = !this.tactical && geo && this.vector;
+    const fine = game.ground && this.camera.zoom * Math.min(t.w, t.h) > 2500;
+    let details: Feature[] | undefined;
+    if (fine && game.ground) {
+      const field = [left, top, right, bottom].join('/');
+      if (this.detailed?.state !== game || this.detailed.view !== field)
+        this.detailed = {
+          state: game,
+          view: field,
+          features: game.ground.featuresIn([left, top, right, bottom]),
+        };
+      details = this.detailed.features;
+    }
     let tilesDrawn = 0;
     if (showMap) {
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(showMap, 0, 0, n, n);
+      if (details) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, n, n);
+        ctx.clip();
+        paintVector(ctx, game.g, 'paper', details);
+        ctx.restore();
+      } else ctx.drawImage(showMap, 0, 0, n, n);
       tilesDrawn = this.tiles.draw(ctx, geo.bounds, n, { left, top, right, bottom }, t.s * dpr);
       ctx.fillStyle = '#1728319c';
       ctx.beginPath();
@@ -140,13 +161,19 @@ export class CanvasRenderer implements Renderer {
       ctx.fillStyle = '#17283130';
       ctx.fillRect(0, 0, n, n);
       if (tilesDrawn) {
-        this.survey ??= renderVectorMap(game.g, 'survey');
-        ctx.drawImage(this.survey, 0, 0, n, n);
+        if (details) paintVector(ctx, game.g, 'survey', details);
+        else {
+          this.survey ??= renderVectorMap(game.g, 'survey');
+          ctx.drawImage(this.survey, 0, 0, n, n);
+        }
       }
     } else if (geo && this.tactical) {
-      this.tacticalMap ??= renderVectorMap(game.g, 'tactical');
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(this.tacticalMap, 0, 0, n, n);
+      if (details) paintVector(ctx, game.g, 'tactical', details);
+      else {
+        this.tacticalMap ??= renderVectorMap(game.g, 'tactical');
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(this.tacticalMap, 0, 0, n, n);
+      }
     } else {
       for (const key of visible) {
         const bounds = this.chunks.bounds(key);
@@ -164,6 +191,17 @@ export class CanvasRenderer implements Renderer {
     }
     const base = !geo ? 'demo' : this.tactical ? 'tactical' : tilesDrawn ? 'osm' : 'vector';
     if (this.canvas.dataset.basemap !== base) this.canvas.dataset.basemap = base;
+    const selected = this.selectedBuilding;
+    if (selected) {
+      ctx.beginPath();
+      trace(ctx, selected.pts, true);
+      for (const hole of selected.holes ?? []) trace(ctx, hole, true);
+      ctx.strokeStyle = '#ffec8c';
+      ctx.fillStyle = '#ffec8c55';
+      ctx.lineWidth = 2 / t.s;
+      ctx.fill('evenodd');
+      ctx.stroke();
+    }
     const iconSize = Math.max(12, Math.min(24, t.s * 1.8)) / t.s;
     for (const o of game.objects) {
       const [x, y] = defensePosition(game.g, o);

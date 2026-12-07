@@ -299,3 +299,29 @@ a {
   border-top: 1px solid #536963;
   padding-top: 4px;
 }
+
+#building-list {
+  border: 1px solid #425951;
+  border-radius: 4px;
+  padding: 8px;
+  color: #d3ddce;
+  font-size: 12px;
+}
+#building-list summary {
+  cursor: pointer;
+}
+#building-kinds {
+  padding-left: 18px;
+  margin-bottom: 0;
+  line-height: 1.55;
+}
+#building-info {
+  border-top: 1px solid #536963;
+  padding-top: 5px;
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+#building-info small {
+  color: #c9dcd4;
+}

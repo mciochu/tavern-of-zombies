@@ -23,3 +23,9 @@ Sieciowy transport, asynchroniczna kolejka poleceń, pełna fizyka obiektów, hi
 ## Widok mapy
 
 Domyślna plansza to Janik 600 × 600 m. Geometria startowa pochodzi z OpenStreetMap (ODbL), dane z 6 grudnia 2026. Kafle OSM są pobierane dla widocznego fragmentu mapy. Przy braku kafli grę można prowadzić nad wektorową kopią geometrii. Widok taktyczny map rzeczywistych pokazuje bezpośrednio geometrię wykorzystywaną do kolizji. Jeśli w danych OSM nie ma szerokości drogi albo cieku, silnik dobiera szerokość z klasy obiektu.
+
+## Duże mapy i budynki
+
+Import obsługuje obszary do 10 × 10 km. Największy wariant pobiera cztery kwadranty, scala elementy po typie i identyfikatorze OSM, a wynik rzutuje jeden raz na wspólne współrzędne. W razie błędu dostawcy większy fragment można podzielić na cztery mniejsze. Importery przekazują geometrię do Web Workera. Powiększenie dużego obszaru zachowuje szczegóły widocznych wektorów. Zapis korzysta z IndexedDB. Aplikacja odczytuje także starsze zapisy z localStorage.
+
+Każdy obrys budynku może mieć identyfikator OSM, typ oraz listę zastosowań. Przy klasyfikacji najpierw używany jest aktualny sposób użytkowania zapisany na obrysie, następnie punkty usług wewnątrz obrysu, zgodne dane terenu instytucji i konstrukcyjny typ budynku. Punkt usługi poza obrysem nie zmienia sąsiedniego obiektu. Pola `roles` w rejestrze budynków określają możliwe zastosowania przyszłych systemów, takich jak produkcja, zapasy, leczenie i nauka.

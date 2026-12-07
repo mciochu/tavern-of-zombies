@@ -8,7 +8,7 @@ const worker = globalThis as unknown as {
 };
 worker.onmessage = ({ data }) => {
   try {
-    const world = importMap(data.elements, data.bounds, data.label);
+    const world = importMap(data.elements, data.bounds, data.label, data.resolution);
     worker.postMessage({ id: data.id, world }, [world.cells.buffer]);
   } catch (error) {
     worker.postMessage(

@@ -1,6 +1,9 @@
 import { GameSession } from '../simulation/game.ts';
 import type { DefenseKind } from '../simulation/types.ts';
-import { TYPES } from '../scenario/config.ts';
+import { cellMetres } from '../world/coordinates.ts';
+import { buildingLabel, listBuildings, showBuilding } from '../ui/building-panel.ts';
+import { loadGame, saveGame } from '../ui/save-store.ts';
+import { DEFAULT_SCENARIO, TYPES } from '../scenario/config.ts';
 import { Terrain } from '../world/types.ts';
 import { cloneWorld, demo } from '../world/grid.ts';
 import { startingMap } from '../maps/starting-map.ts';
@@ -44,7 +47,12 @@ function reset() {
   loadWorld(source);
 }
 function loadWorld(world: typeof source) {
+  const width = world.geography ? cellMetres(world)[0] * world.n : 0;
   const next = new GameSession(world, {
+    maxTicks: Math.max(
+      DEFAULT_SCENARIO.maxTicks,
+      Math.round((DEFAULT_SCENARIO.maxTicks * width) / 2400),
+    ),
     population: Number(element('population', 'select').value),
     difficulty: Number(element('difficulty', 'select').value),
   });
@@ -61,6 +69,13 @@ function setSession(next: GameSession) {
   byId('result').textContent = '';
   byId('maptitle').textContent = game.g.label;
   terrainLabel.hidden = true;
+  showBuilding();
+  listBuildings(game.g);
+  renderer.selectedBuilding = undefined;
+  renderer.camera.maxZoom = Math.min(
+    64,
+    Math.max(8, game.g.geography ? (cellMetres(game.g)[0] * game.g.n) / 150 : 8),
+  );
   tactical.hidden = !game.g.geography;
   byId('map-attribution').hidden = !game.g.geography;
   updateHud(game);
@@ -100,12 +115,22 @@ bindCanvas(
   renderer,
   () => game.g,
   (point) => {
+    const building = game.ground?.buildingAt(point);
+    renderer.selectedBuilding = building;
+    showBuilding(building);
+    if (building && selected !== 'erase') return;
     const ok = selected === 'erase' ? game.removeAt(point) : game.placeAt(selected, point);
     byId('status').textContent = ok ? pl.placed : pl.invalidPlacement;
     updateHud(game);
   },
   (point) => {
-    const text = point && game.ground ? terrainNames[game.ground.terrain(point)] : '';
+    const building = point && game.ground?.buildingAt(point);
+    const label = building && buildingLabel(building);
+    const text = label
+      ? [label.type, label.name].filter(Boolean).join(' · ')
+      : point && game.ground
+        ? terrainNames[game.ground.terrain(point)]
+        : '';
     if (terrainLabel.textContent !== text) terrainLabel.textContent = text;
     terrainLabel.hidden = !text;
   },
@@ -126,23 +151,31 @@ bindMapPanel(
     byId('status').textContent = pl.demo;
   },
 );
-const saveKey = 'tavern-of-zombies:save';
-element('save', 'button').onclick = () => {
+const save = element('save', 'button'),
+  resumeSave = element('resume-save', 'button');
+const saveBusy = (busy: boolean) => {
+  save.disabled = resumeSave.disabled = busy;
+};
+save.onclick = async () => {
+  saveBusy(true);
   try {
-    localStorage.setItem(saveKey, JSON.stringify(game.snapshot()));
+    await saveGame(game.snapshot());
     byId('status').textContent = 'Zapisano rozgrywkę w tej przeglądarce.';
   } catch {
     byId('status').textContent = 'Zapis rozgrywki się nie powiódł.';
+  } finally {
+    saveBusy(false);
   }
 };
-element('resume-save', 'button').onclick = () => {
+resumeSave.onclick = async () => {
+  saveBusy(true);
   try {
-    const data = localStorage.getItem(saveKey);
+    const data = await loadGame();
     if (!data) {
       byId('status').textContent = 'Brak zapisanej rozgrywki.';
       return;
     }
-    const next = GameSession.load(JSON.parse(data));
+    const next = GameSession.load(data);
     source = cloneWorld(next.g);
     for (const object of next.objects) {
       if (object.kind === 'wall' && !object.point) source.cells[object.i] = object.base;
@@ -162,6 +195,8 @@ element('resume-save', 'button').onclick = () => {
     byId('status').textContent = 'Wczytano rozgrywkę.';
   } catch {
     byId('status').textContent = 'Nie udało się wczytać rozgrywki.';
+  } finally {
+    saveBusy(false);
   }
 };
 function frame(now: number) {

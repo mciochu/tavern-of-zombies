@@ -1,4 +1,4 @@
-import { polygon } from './import-osm.ts';
+import { footprintContains, polygon, polygonArea } from './polygon.ts';
 import { cellMetres } from './coordinates.ts';
 import { Terrain } from './types.ts';
 import type { Point, World, Feature, TerrainType } from './types.ts';
@@ -7,6 +7,7 @@ import type { Defense } from '../simulation/types.ts';
 type Box = [left: number, top: number, right: number, bottom: number];
 type Edge = [Point, Point];
 interface Shape {
+  order: number;
   feature: Feature;
   box: Box;
   edges: Edge[];
@@ -53,6 +54,18 @@ function edges(points: Point[], closed: boolean): Edge[] {
   }
   return result;
 }
+function boundsOf(points: readonly Point[], radius: number): Box {
+  const box: Box = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of points) {
+    box[0] = Math.min(box[0], x - radius);
+    box[1] = Math.min(box[1], y - radius);
+    box[2] = Math.max(box[2], x + radius);
+    box[3] = Math.max(box[3], y + radius);
+  }
+  return box;
+}
+const isObstacle = (type: TerrainType) =>
+  type === Terrain.Building || type === Terrain.Barrier || type === Terrain.Water;
 function contains(shape: Shape, x: number, y: number) {
   const { feature, radius } = shape;
   if (feature.closed)
@@ -74,6 +87,7 @@ export class Ground {
   readonly world: World;
   readonly metres: number;
   private readonly bins = new Map<number, Shape[]>();
+  private readonly obstacles = new Map<number, Shape[]>();
   private walls: readonly Defense[] = [];
   private readonly columns: number;
 
@@ -82,31 +96,39 @@ export class Ground {
     const [east, north] = cellMetres(world);
     this.metres = Math.max(0.01, (east + north) / 2);
     this.columns = Math.ceil(world.n / bin);
-    for (const feature of world.features) {
+    for (const [order, feature] of world.features.entries()) {
       if (feature.tunnel || feature.pts.length < 2) continue;
       const radius = feature.closed
         ? 0
         : (feature.width ?? (feature.type === Terrain.Road ? 5 : 1)) / (2 * this.metres);
-      const box: Box = [Infinity, Infinity, -Infinity, -Infinity];
-      for (const [x, y] of feature.pts) {
-        box[0] = Math.min(box[0], x - radius);
-        box[1] = Math.min(box[1], y - radius);
-        box[2] = Math.max(box[2], x + radius);
-        box[3] = Math.max(box[3], y + radius);
+      if (feature.closed) {
+        this.addShape({
+          order,
+          feature,
+          radius,
+          box: boundsOf(feature.pts, radius),
+          edges: [
+            ...edges(feature.pts, true),
+            ...(feature.holes ?? []).flatMap((hole) => edges(hole, true)),
+          ],
+        });
+      } else {
+        for (const edge of edges(feature.pts, false))
+          this.addShape({ order, feature, radius, box: boundsOf(edge, radius), edges: [edge] });
       }
-      const shape = {
-        feature,
-        box,
-        radius,
-        edges: [
-          ...edges(feature.pts, feature.closed),
-          ...(feature.holes ?? []).flatMap((hole) => edges(hole, true)),
-        ],
-      };
-      for (const key of this.keys(box)) {
-        const bucket = this.bins.get(key);
-        if (bucket) bucket.push(shape);
-        else this.bins.set(key, [shape]);
+    }
+  }
+
+  private addShape(shape: Shape) {
+    const solid = isObstacle(shape.feature.type) || shape.feature.bridge;
+    for (const key of this.keys(shape.box)) {
+      const coverage = this.bins.get(key);
+      if (coverage) coverage.push(shape);
+      else this.bins.set(key, [shape]);
+      if (solid) {
+        const blocked = this.obstacles.get(key);
+        if (blocked) blocked.push(shape);
+        else this.obstacles.set(key, [shape]);
       }
     }
   }
@@ -130,11 +152,44 @@ export class Ground {
       )
         yield y * this.columns + x;
   }
-  private pointShapes(x: number, y: number) {
-    return this.bins.get(Math.floor(y / bin) * this.columns + Math.floor(x / bin)) ?? [];
+  private pointShapes(x: number, y: number, solid = false) {
+    return (
+      (solid ? this.obstacles : this.bins).get(
+        Math.floor(y / bin) * this.columns + Math.floor(x / bin),
+      ) ?? []
+    );
   }
+  featuresIn(bounds: Box) {
+    const result = new Map<Feature, number>();
+    for (const key of this.keys(bounds))
+      for (const shape of this.bins.get(key) ?? [])
+        if (overlaps(shape.box, bounds)) result.set(shape.feature, shape.order);
+    return [...result].sort((a, b) => a[1] - b[1]).map(([feature]) => feature);
+  }
+  buildingAt(point: Point): Feature | undefined {
+    if (!this.inside(point)) return;
+    let result: Feature | undefined;
+    let min = Infinity;
+    for (const shape of this.pointShapes(...point, true)) {
+      const { feature } = shape;
+      if (
+        feature.type !== Terrain.Building ||
+        !feature.closed ||
+        !footprintContains(feature, point)
+      )
+        continue;
+      const area = polygonArea(feature.pts);
+      if (area < min) {
+        result = feature;
+        min = area;
+      }
+    }
+    return result;
+  }
+
   terrain([x, y]: Point): TerrainType {
     let terrain: TerrainType = Terrain.Ground;
+    let last = -1;
     let water = false,
       bridge = false;
     for (const shape of this.pointShapes(x, y)) {
@@ -143,7 +198,10 @@ export class Ground {
       if (type === Terrain.Building || type === Terrain.Barrier) return type;
       water ||= type === Terrain.Water;
       bridge ||= type === Terrain.Road && Boolean(shape.feature.bridge);
-      terrain = type;
+      if (shape.order >= last) {
+        terrain = type;
+        last = shape.order;
+      }
     }
     return bridge ? Terrain.Road : water ? Terrain.Water : terrain;
   }
@@ -165,21 +223,13 @@ export class Ground {
     ];
     const edge: Edge = [from, to];
     const seen = new Set<Shape>();
-    const waters: Shape[] = [];
+    let water = false;
     let crossesBridge = false;
     for (const key of this.keys(bounds)) {
-      for (const shape of this.bins.get(key) ?? []) {
+      for (const shape of this.obstacles.get(key) ?? []) {
         const type = shape.feature.type;
         if (!blockWater && (type === Terrain.Water || shape.feature.bridge)) continue;
-        if (
-          (type !== Terrain.Building &&
-            type !== Terrain.Barrier &&
-            type !== Terrain.Water &&
-            !shape.feature.bridge) ||
-          !overlaps(shape.box, bounds) ||
-          seen.has(shape)
-        )
-          continue;
+        if (!overlaps(shape.box, bounds) || seen.has(shape)) continue;
         seen.add(shape);
         const hit =
           contains(shape, ...from) ||
@@ -187,12 +237,12 @@ export class Ground {
           shape.edges.some((other) => segmentDistance2(edge, other) <= shape.radius ** 2 + EPS);
         if (!hit) continue;
         if (type === Terrain.Building || type === Terrain.Barrier) return false;
-        if (type === Terrain.Water) waters.push(shape);
+        if (type === Terrain.Water) water = true;
         else if (shape.feature.bridge) crossesBridge = true;
       }
     }
-    if (waters.length && !crossesBridge) return false;
-    if (waters.length) {
+    if (water && !crossesBridge) return false;
+    if (water) {
       const steps = Math.max(
         1,
         Math.ceil((Math.hypot(to[0] - from[0], to[1] - from[1]) * this.metres) / 0.4),
@@ -202,7 +252,7 @@ export class Ground {
           from[0] + ((to[0] - from[0]) * i) / steps,
           from[1] + ((to[1] - from[1]) * i) / steps,
         ];
-        if (this.terrain(point) === Terrain.Water) return false;
+        if (!this.walkable(point)) return false;
       }
     }
     return !includeWalls || !this.wallHit(edge);
@@ -224,14 +274,20 @@ export class Ground {
       [x + radius * 0.707, y + radius * 0.707],
     ].every(([a, b]) => this.clear(point, [a, b]));
   }
+  private walkable([x, y]: Point) {
+    let water = false,
+      bridge = false;
+    const point: Box = [x, y, x, y];
+    for (const shape of this.pointShapes(x, y, true)) {
+      if (!overlaps(shape.box, point) || !contains(shape, x, y)) continue;
+      const type = shape.feature.type;
+      if (type === Terrain.Building || type === Terrain.Barrier) return false;
+      water ||= type === Terrain.Water;
+      bridge ||= type === Terrain.Road && Boolean(shape.feature.bridge);
+    }
+    return !water || bridge;
+  }
   traversable(point: Point) {
-    if (!this.inside(point)) return false;
-    const terrain = this.terrain(point);
-    return (
-      terrain !== Terrain.Building &&
-      terrain !== Terrain.Water &&
-      terrain !== Terrain.Barrier &&
-      !this.wallHit([point, point])
-    );
+    return this.inside(point) && this.walkable(point) && !this.wallHit([point, point]);
   }
 }

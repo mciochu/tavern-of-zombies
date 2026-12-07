@@ -1,7 +1,7 @@
 import { backgroundImport } from './background-import.ts';
 import type { MapImporter } from './background-import.ts';
 import type { MapProvider, Place, OsmElement } from '../world/types.ts';
-import { placeQuery, mapQuery } from './queries.ts';
+import { geometryQuery, placeQuery, mapQuery, quarter } from './queries.ts';
 import { pl } from '../i18n/pl.ts';
 interface OsmResponse {
   elements: OsmElement[];
@@ -106,10 +106,44 @@ export class OverpassProvider implements MapProvider {
       ];
     });
   }
-  async load(place: Place, km: number) {
+  async load(place: Place, km: number, progress?: (done: number, total: number) => void) {
     const { bbox, query } = mapQuery(place, km);
-    const data = await this.request(query);
-    if (!data.elements.length) throw Error(pl.emptyMap);
-    return this.importer(data.elements, bbox, place.name + ' · ' + km + ' km');
+    const sectors = km >= 10 ? quarter(bbox) : [bbox];
+    const byId = new Map<string, OsmElement>();
+    const withoutId: OsmElement[] = [];
+    const append = (data: OsmResponse) => {
+      for (const element of data.elements) {
+        if (element.id === undefined) {
+          withoutId.push(element);
+        } else {
+          const key = element.type + '/' + element.id;
+          const previous = byId.get(key);
+          if (
+            !previous ||
+            (element.geometry?.length ?? element.members?.length ?? 0) >
+              (previous.geometry?.length ?? previous.members?.length ?? 0)
+          )
+            byId.set(key, element);
+        }
+      }
+    };
+    for (const [index, sector] of sectors.entries()) {
+      progress?.(index, sectors.length);
+      try {
+        append(await this.request(sectors.length === 1 ? query : geometryQuery(sector)));
+      } catch (error) {
+        if (km < 5) throw error;
+        for (const piece of quarter(sector)) append(await this.request(geometryQuery(piece)));
+      }
+    }
+    const elements = [...byId.values(), ...withoutId];
+    if (!elements.length) throw Error(pl.emptyMap);
+    progress?.(sectors.length, sectors.length);
+    return this.importer(
+      elements,
+      bbox,
+      place.name + ' · ' + km + ' km',
+      km >= 5 ? Math.round(km * 40) : 100,
+    );
   }
 }

@@ -1,5 +1,6 @@
 export class Camera {
   zoom = 1;
+  maxZoom = 8;
   panX = 0;
   panY = 0;
   fit() {
@@ -8,7 +9,7 @@ export class Camera {
     this.panY = 0;
   }
   scale(mult: number) {
-    this.zoom = Math.max(0.6, Math.min(8, this.zoom * mult));
+    this.zoom = Math.max(0.6, Math.min(this.maxZoom, this.zoom * mult));
   }
   scaleAt(mult: number, xFromCenter: number, yFromCenter: number) {
     const old = this.zoom;

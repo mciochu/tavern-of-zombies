@@ -54,12 +54,19 @@ export function bindMapPanel(provider: MapProvider, apply: (g: World) => void, i
       const next = await provider.load(
         places[Number(select.value)],
         Number(element('size', 'select').value),
+        (done, total) => {
+          if (total > 1)
+            status.textContent =
+              done === total
+                ? 'Przetwarzanie geometrii całej mapy…'
+                : 'Pobieranie terenu · część ' + (done + 1) + ' z ' + total + '…';
+        },
       );
       if (!next.geography && !next.cells.some((_, i) => pass(next, i)))
         throw Error(pl.invalidTerrain);
       apply(next);
       status.textContent =
-        'Mapa OSM: ' + next.features.length + ' obiektów. Populacja jest parametrem gry.';
+        'Mapa OSM: ' + next.features.length.toLocaleString('pl-PL') + ' obiektów.';
     } catch (e) {
       status.textContent = pl.mapError + errorMessage(e);
     } finally {

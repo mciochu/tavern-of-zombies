@@ -1,3 +1,4 @@
+import { isBuildingIdentity } from '../world/buildings.ts';
 import { isCommand } from './commands.ts';
 import { scenario, TYPES } from '../scenario/config.ts';
 import { Terrain } from '../world/types.ts';
@@ -63,7 +64,9 @@ export function decodeSnapshot(input: unknown): Snapshot {
           (feature.width === undefined ||
             (Number.isFinite(feature.width) && feature.width > 0 && feature.width <= 120)) &&
           (feature.bridge === undefined || typeof feature.bridge === 'boolean') &&
-          (feature.tunnel === undefined || typeof feature.tunnel === 'boolean'),
+          (feature.tunnel === undefined || typeof feature.tunnel === 'boolean') &&
+          (feature.building === undefined ||
+            (feature.type === Terrain.Building && isBuildingIdentity(feature.building))),
       ),
   );
   if (w.geography) {

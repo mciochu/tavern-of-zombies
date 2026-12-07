@@ -86,6 +86,9 @@ try {
     await page.waitForFunction(() => Number(document.querySelector('#zombie').textContent) > 0);
     await page.locator('#pause').click();
     await page.locator('#resume-save').click();
+    await page.waitForFunction(() =>
+      document.querySelector('#status').textContent.includes('Wczytano'),
+    );
     assert.equal(await page.locator('#zombie').textContent(), '0');
     await page.locator('#plus').click();
     await page.locator('#fit').click();
@@ -102,18 +105,27 @@ try {
       };
       const building = {
         type: 'way',
+        id: 20,
         tags: { building: 'yes' },
         geometry: [
-          { lat: 50.9, lon: 21.2 },
-          { lat: 50.9001, lon: 21.2001 },
-          { lat: 50.9, lon: 21.2001 },
-          { lat: 50.9, lon: 21.2 },
+          { lat: 50.899, lon: 21.198 },
+          { lat: 50.901, lon: 21.198 },
+          { lat: 50.901, lon: 21.202 },
+          { lat: 50.899, lon: 21.202 },
+          { lat: 50.899, lon: 21.198 },
         ],
+      };
+      const bakery = {
+        type: 'node',
+        id: 21,
+        lat: 50.9,
+        lon: 21.2,
+        tags: { shop: 'bakery', name: 'Piekarnia testowa' },
       };
       await page.route('**/api/interpreter?**', (route) =>
         route.fulfill({
           headers: { 'access-control-allow-origin': '*' },
-          json: { elements: requests++ ? Array.from({ length: 501 }, () => building) : [place] },
+          json: { elements: requests++ ? [building, bakery] : [place] },
         }),
       );
       await page.locator('#name').fill('Janik');
@@ -128,13 +140,30 @@ try {
         });
       }
       const spawned = page.waitForEvent('worker');
+      await page.locator('#size').selectOption('10');
       await page.locator('#load').click();
       await spawned;
       await page.waitForFunction(() =>
-        document.querySelector('#maptitle').textContent.includes('Janik'),
+        document.querySelector('#maptitle').textContent.includes('10 km'),
       );
-      assert.equal(requests, 2);
-      console.log('Import mapy z fixture Overpass przez Web Worker OK');
+      assert.equal(requests, 5);
+      const mapBounds = await page.locator('#map').boundingBox();
+      await page
+        .locator('#map')
+        .click({ position: { x: mapBounds.width / 2, y: mapBounds.height / 2 } });
+      assert.equal(await page.locator('#building-name').textContent(), 'Piekarnia testowa');
+      assert.equal(await page.locator('#building-use').textContent(), 'Piekarnia');
+      assert.match(await page.locator('#building-total').textContent(), /1$/);
+      assert.equal(await page.locator('#budget').textContent(), '1000');
+      await page.locator('#save').click();
+      await page.waitForFunction(() =>
+        document.querySelector('#status').textContent.includes('Zapisano'),
+      );
+      await page.locator('#resume-save').click();
+      await page.waitForFunction(() =>
+        document.querySelector('#status').textContent.includes('Wczytano'),
+      );
+      console.log('10 km, cztery części mapy, deduplikacja, Web Worker, budynki i zapis OK');
     }
     await page.locator('#demo').click();
     await page.waitForFunction(() => document.querySelector('#map').dataset.basemap === 'demo');

@@ -88,11 +88,14 @@ export class GameSession implements State {
     const open: number[] = [];
     const homes: number[] = [];
     for (let i = 0; i < g.cells.length; i++)
-      if (this.ground ? this.ground.traversable(unitPosition(g, i)) : pass(g, i)) {
+      if (pass(g, i)) {
         open.push(i);
         if (neighbors(g, i).some((j) => g.cells[j] === Terrain.Building)) homes.push(i);
       }
-    if (!open.length) throw Error('Brak dostępnego terenu');
+    if (!open.length) {
+      if (!this.ground) throw Error('Brak dostępnego terenu');
+      open.push(positionCell(g, this.nearestOpen(Math.floor(g.cells.length / 2))));
+    }
     for (let i = 0; i < this.scenario.population; i++) {
       const pool = homes.length && this.random() < 0.85 ? homes : open;
       const i = pick(pool, this.random);
@@ -102,8 +105,8 @@ export class GameSession implements State {
           base[0] + (this.random() - 0.5) * 0.92,
           base[1] + (this.random() - 0.5) * 0.92,
         ];
-        const safe = this.ground.traversable(point) ? point : base;
-        this.registry.spawn(i, {
+        const safe = this.ground.traversable(point) ? point : this.nearestOpen(i);
+        this.registry.spawn(positionCell(g, safe), {
           point: safe,
           previous: safe,
           heading: this.random() * 2 * Math.PI,

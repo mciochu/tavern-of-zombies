@@ -1,6 +1,6 @@
 import { cellMetres } from '../world/coordinates.ts';
 import { Terrain } from '../world/types.ts';
-import type { Point, TerrainType, World } from '../world/types.ts';
+import type { Feature, Point, TerrainType, World } from '../world/types.ts';
 
 type MapStyle = 'paper' | 'survey' | 'tactical';
 const paper: Record<TerrainType, string> = {
@@ -29,7 +29,7 @@ const tactical: Record<TerrainType, string> = {
   [Terrain.Building]: '#9a8072',
   [Terrain.Wall]: '#e4ae75',
 };
-function trace(ctx: CanvasRenderingContext2D, ring: Point[], closed: boolean) {
+export function trace(ctx: CanvasRenderingContext2D, ring: Point[], closed: boolean) {
   if (!ring.length) return;
   ctx.moveTo(...ring[0]);
   for (let i = 1; i < ring.length; i++) ctx.lineTo(...ring[i]);
@@ -43,6 +43,17 @@ export function renderVectorMap(world: World, mode: MapStyle = 'paper') {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw Error('Canvas 2D niedostępny');
   ctx.scale(resolution / world.n, resolution / world.n);
+  paintVector(ctx, world, mode);
+  return canvas;
+}
+
+export function paintVector(
+  ctx: CanvasRenderingContext2D,
+  world: World,
+  mode: MapStyle,
+  features: readonly Feature[] = world.features,
+) {
+  ctx.save();
   const [a, b] = cellMetres(world);
   const metres = (a + b) / 2;
   const palette = mode === 'tactical' ? tactical : paper;
@@ -52,7 +63,7 @@ export function renderVectorMap(world: World, mode: MapStyle = 'paper') {
   }
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  for (const feature of world.features) {
+  for (const feature of features) {
     if (feature.tunnel || feature.pts.length < 2) continue;
     const type = feature.type;
     const color = palette[type];
@@ -87,5 +98,5 @@ export function renderVectorMap(world: World, mode: MapStyle = 'paper') {
     ctx.lineWidth = Math.max(0.065, thickness);
     ctx.stroke();
   }
-  return canvas;
+  ctx.restore();
 }

@@ -3,16 +3,9 @@ import { isRing, rings, surface, widthMetres } from './osm-geometry.ts';
 import { project } from './coordinates.ts';
 import { Terrain } from './types.ts';
 import type { World, Point, TerrainType, OsmElement, Bounds, Feature, OsmPoint } from './types.ts';
-export function polygon(p: Point[], x: number, y: number): boolean {
-  let inside = false;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-    const a = p[i],
-      b = p[j];
-    if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0])
-      inside = !inside;
-  }
-  return inside;
-}
+import { assignBuildings } from './building-import.ts';
+import { polygon } from './polygon.ts';
+export { polygon } from './polygon.ts';
 export function raster(
   g: World,
   pts: Point[],
@@ -83,6 +76,16 @@ export function importMap(
   const underground = (tags: OsmElement['tags']) =>
     Boolean((tags?.tunnel && tags.tunnel !== 'no') || tags?.location === 'underground');
   const features: Feature[] = [];
+  const footprints: Parameters<typeof assignBuildings>[0] = [];
+  function add(feature: Feature, element: OsmElement, part = 0) {
+    features.push(feature);
+    if (feature.type === Terrain.Building && feature.closed)
+      footprints.push({
+        feature,
+        element,
+        id: element.type + '/' + (element.id ?? 'local-' + features.length) + ':' + part,
+      });
+  }
   const included = new Set<string>();
   for (const element of elements) {
     if (
@@ -108,16 +111,20 @@ export function importMap(
     const inner = rings(ways.filter((m) => m.role === 'inner').map((m) => m.geometry!)).map(
       toPoints,
     );
-    for (const pts of outer) {
+    for (const [part, pts] of outer.entries()) {
       if (pts.length < 4) continue;
-      features.push({
-        type,
-        pts,
-        closed: true,
-        holes: inner.filter((hole) => hole.length >= 4 && polygon(pts, ...hole[0])),
-        name: element.tags.name,
-        osmId: element.id,
-      });
+      add(
+        {
+          type,
+          pts,
+          closed: true,
+          holes: inner.filter((hole) => hole.length >= 4 && polygon(pts, ...hole[0])),
+          name: element.tags.name,
+          osmId: element.id,
+        },
+        element,
+        part,
+      );
     }
     if (outer.length) {
       for (const member of ways) included.add(type + ':' + member.ref);
@@ -142,17 +149,21 @@ export function importMap(
       )
     )
       continue;
-    features.push({
-      type,
-      pts,
-      closed,
-      width: closed ? undefined : widthMetres(type, tags),
-      bridge: bridged(tags) || undefined,
-      tunnel: underground(tags) || undefined,
-      name: tags.name,
-      osmId: element.id,
-    });
+    add(
+      {
+        type,
+        pts,
+        closed,
+        width: closed ? undefined : widthMetres(type, tags),
+        bridge: bridged(tags) || undefined,
+        tunnel: underground(tags) || undefined,
+        name: tags.name,
+        osmId: element.id,
+      },
+      element,
+    );
   }
+  assignBuildings(footprints, elements, resolution, toPoints);
   const priority = [0, 5, 8, 4, 3, 10, 1, 2, 0, 6, 9];
   g.features = features.sort(
     (a, b) => (a.bridge ? 11 : priority[a.type]) - (b.bridge ? 11 : priority[b.type]),

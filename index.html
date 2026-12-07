@@ -30,12 +30,18 @@
         ><select id="size" aria-label="Rozmiar mapy">
           <option value=".6">600 × 600 m</option>
           <option value="1.2" selected>1,2 × 1,2 km</option>
-          <option value="2.4">2,4 × 2,4 km</option></select
+          <option value="2.4">2,4 × 2,4 km</option>
+          <option value="5">5 × 5 km</option>
+          <option value="10">10 × 10 km</option></select
         ><button id="load" disabled>Generuj mapę</button
         ><button id="demo">Mapa demo (offline)</button>
         <p id="status" role="status">
           Mapa startowa to Janik. Wyszukaj miejscowość, aby zmienić teren.
         </p>
+        <details id="building-list" hidden>
+          <summary id="building-total">Budynki na mapie</summary>
+          <ul id="building-kinds"></ul>
+        </details>
         <h2>Scenariusz</h2>
         <label
           >Populacja<select id="population">
@@ -72,6 +78,9 @@
               <span class="blue">■ obrona</span></small
             >
             <small id="map-terrain" hidden></small>
+            <div id="building-info" hidden>
+              <strong id="building-name"></strong><small id="building-use"></small>
+            </div>
           </div>
           <button id="tactical" class="map-mode" aria-pressed="false" hidden>
             Widok taktyczny
