@@ -5,6 +5,8 @@ import { TYPES } from '../scenario/config.ts';
 type CommandPayload =
   | { type: 'place'; kind: DefenseKind; i: number; point?: Point }
   | { type: 'remove'; i: number; point?: Point }
+  | { type: 'toggleGate'; i: number; point?: Point }
+  | { type: 'fortify'; points: Point[]; zone: boolean }
   | { type: 'start' };
 
 export const LOCAL_PLAYER = 1;
@@ -19,6 +21,14 @@ export function isCommand(input: unknown): input is Command {
   const properties = input as Record<string, unknown>;
   if (!Number.isSafeInteger(properties.player) || Number(properties.player) < 1) return false;
   if (properties.type === 'start') return true;
+  if (properties.type === 'fortify')
+    return (
+      typeof properties.zone === 'boolean' &&
+      Array.isArray(properties.points) &&
+      properties.points.length >= 2 &&
+      properties.points.length <= 12 &&
+      properties.points.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite))
+    );
   if (
     properties.point !== undefined &&
     (!Array.isArray(properties.point) ||
@@ -29,6 +39,7 @@ export function isCommand(input: unknown): input is Command {
   if (!Number.isSafeInteger(properties.i) || Number(properties.i) < 0) return false;
   return (
     properties.type === 'remove' ||
+    properties.type === 'toggleGate' ||
     (properties.type === 'place' &&
       typeof properties.kind === 'string' &&
       Object.hasOwn(TYPES, properties.kind))

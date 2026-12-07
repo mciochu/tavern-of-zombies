@@ -7,6 +7,8 @@ import type { Ground } from '../world/surface.ts';
 import type { Point } from '../world/types.ts';
 import type { State, Unit, Motion } from './types.ts';
 import { infect } from '../infection/system.ts';
+import { polygon } from '../world/polygon.ts';
+import { zoneTargets, blocking, zoneEntrance } from '../defense/zones.ts';
 import { destroyWall } from '../defense/construction.ts';
 
 const turnOptions = [0, 0.52, -0.52, 1.05, -1.05, 1.57, -1.57, Math.PI];
@@ -28,8 +30,23 @@ export class SurfaceMovement {
     const civilians = this.routes.field(
       s.units.filter((u) => u.kind === 'civil').map((u) => u.motion!.point),
     );
-    const shelters = s.objects.filter((o) => o.kind === 'safe').map((o) => defensePosition(s.g, o));
-    const shelterField = shelters.length ? this.routes.field(shelters) : undefined;
+    let zones = zoneTargets(s),
+      zoneRevision = s.terrainRevision;
+    const shelters = s.objects
+      .filter((o) => o.kind === 'safe')
+      .map((o) => defensePosition(s.g, o))
+      .filter(
+        (p) =>
+          !zones.some(({ zone, status }) => status !== 'secured' && polygon(zone.points, ...p)),
+      );
+    const entrances = zones
+      .filter((z) => z.status === 'open')
+      .flatMap(({ zone }) => {
+        const entrance = zoneEntrance(s, zone);
+        return entrance ? [{ zone, ...entrance }] : [];
+      });
+    const destinations = [...shelters, ...entrances.map((e) => e.outside)];
+    const shelterField = destinations.length ? this.routes.field(destinations) : undefined;
     measure?.('navigation');
     this.combat(s, buckets);
     measure?.('combat');
@@ -42,10 +59,19 @@ export class SurfaceMovement {
       let desired: number | undefined;
       let goal: Point | undefined;
       if (unit.kind === 'civil') {
+        if (zoneRevision !== s.terrainRevision) {
+          zoneRevision = s.terrainRevision;
+          zones = zoneTargets(s);
+        }
         if (
+          zones.some(({ zone, status }) => status === 'secured' && polygon(zone.points, ...from)) ||
           shelters.some(
             (shelter) =>
-              distance(from, shelter) < (2.4 / metres) ** 2 && ground.clear(from, shelter),
+              distance(from, shelter) < (2.4 / metres) ** 2 &&
+              ground.clear(from, shelter) &&
+              !zones.some(
+                ({ zone, status }) => status !== 'secured' && polygon(zone.points, ...shelter),
+              ),
           )
         ) {
           unit.kind = 'saved';
@@ -60,11 +86,21 @@ export class SurfaceMovement {
           desired = heading(threat, from);
         } else {
           unit.panic = Math.max(0, unit.panic - 1);
-          if (shelterField)
-            goal =
-              shelters.find(
-                (p) => distance(from, p) < (24 / metres) ** 2 && ground.clear(from, p),
-              ) ?? this.routes.target(from, shelterField);
+          const inside = entrances.find((e) => polygon(e.zone.points, ...from));
+          if (inside) {
+            if (distance(from, inside.zone.target) < (2 / metres) ** 2) continue;
+            goal = ground.clear(from, inside.zone.target) ? inside.zone.target : undefined;
+          } else {
+            const entrance = entrances.find(
+              (e) => distance(from, e.outside) < (12 / metres) ** 2 && ground.clear(from, e.inside),
+            );
+            if (entrance) goal = entrance.inside;
+            else if (shelterField)
+              goal =
+                destinations.find(
+                  (p) => distance(from, p) < (24 / metres) ** 2 && ground.clear(from, p),
+                ) ?? this.routes.target(from, shelterField);
+          }
         }
       } else {
         const contact = 4.5 / metres;
@@ -92,7 +128,7 @@ export class SurfaceMovement {
         else goal = this.routes.target(from, civilians);
         const wall = s.objects.find(
           (o) =>
-            o.kind === 'wall' &&
+            blocking(o) &&
             distance(from, defensePosition(s.g, o)) < (4.2 / metres) ** 2 &&
             ground.clear(from, defensePosition(s.g, o), false),
         );

@@ -8,6 +8,9 @@ export function updateHud(game: Game) {
   byId('budget').textContent = String(game.budget);
   byId('time').textContent = Math.floor((game.tick * game.scenario.tickMs) / 1000) + ' s';
   byId('phase').textContent = pl.phase[game.phase];
+  element('fortify-line', 'button').disabled = !game.ground || game.phase !== 'plan';
+  element('fortify-zone', 'button').disabled = !game.ground || game.phase !== 'plan';
+  element('gate-control', 'button').disabled = game.phase === 'end';
   element('start', 'button').disabled = game.phase !== 'plan';
   element('pause', 'button').disabled = game.phase !== 'run';
   element('population', 'select').disabled = game.phase !== 'plan';

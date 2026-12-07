@@ -4,7 +4,8 @@ import { pass, neighbors, cloneWorld } from '../world/grid.ts';
 import { Terrain } from '../world/types.ts';
 import { Ground, positionCell, unitPosition } from '../world/surface.ts';
 import type { Point, World } from '../world/types.ts';
-import { place, remove, placeSurface, removeSurface } from '../defense/construction.ts';
+import { buildFortification } from '../defense/zones.ts';
+import { place, remove, placeSurface, removeSurface, toggleGate } from '../defense/construction.ts';
 import { infect } from '../infection/system.ts';
 import { RouteCache } from '../navigation/routes.ts';
 import { UnitRegistry } from '../entities/registry.ts';
@@ -36,6 +37,7 @@ export class GameSession implements State {
   phase: Phase = 'plan';
   tick = 0;
   objects: Defense[] = [];
+  zones?: State['zones'];
   saved = 0;
   dead = 0;
   outcome?: Outcome;
@@ -57,6 +59,7 @@ export class GameSession implements State {
       this.random.restore(restored.rng);
       for (const entry of restored.history) this.history.push(entry);
       this.objects = restored.objects;
+      this.zones = restored.zones;
       this.ground?.updateWalls(this.objects);
       if (this.ground) {
         for (const unit of this.units) {
@@ -140,6 +143,18 @@ export class GameSession implements State {
       ? this.dispatch({ type: 'place', kind, i, point, player: LOCAL_PLAYER })
       : this.place(kind, i);
   }
+  fortify(points: Point[], zone: boolean) {
+    return this.dispatch({ type: 'fortify', points, zone, player: LOCAL_PLAYER });
+  }
+  toggleGateAt(point: Point) {
+    if (!point.every((v) => Number.isFinite(v) && v >= 0 && v < this.g.n)) return false;
+    return this.dispatch({
+      type: 'toggleGate',
+      i: positionCell(this.g, point),
+      ...(this.ground ? { point } : {}),
+      player: LOCAL_PLAYER,
+    });
+  }
   removeAt(point: Point) {
     if (this.ground && !this.ground.inside(point)) return false;
     const i = positionCell(this.g, point);
@@ -178,6 +193,25 @@ export class GameSession implements State {
         return false;
       let command: Command;
       switch (input.type) {
+        case 'fortify':
+          if (!buildFortification(this, input.points, input.zone, player)) return false;
+          command = {
+            type: 'fortify',
+            points: input.points.map((p) => [...p]),
+            zone: input.zone,
+            player,
+          };
+          break;
+        case 'toggleGate':
+          if (input.i >= this.g.cells.length || !toggleGate(this, input.i, input.point, player))
+            return false;
+          command = {
+            type: 'toggleGate',
+            i: input.i,
+            ...(input.point ? { point: [...input.point] as Point } : {}),
+            player,
+          };
+          break;
         case 'start':
           if (!this.begin()) return false;
           command = { type: 'start', player };
@@ -289,6 +323,7 @@ export class GameSession implements State {
       tick: this.tick,
       units: structuredClone(this.units),
       objects: structuredClone(this.objects),
+      ...(this.zones ? { zones: structuredClone(this.zones) } : {}),
       saved: this.saved,
       dead: this.dead,
       outcome: this.outcome,

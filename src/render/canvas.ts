@@ -10,6 +10,7 @@ import { paintVector, renderVectorMap, trace } from './terrain.ts';
 import { markerColors } from './markers.ts';
 import { interpolated, paintUnit } from './entities/units.ts';
 import { paintDefense } from './entities/defense.ts';
+import { paintZones, paintDraft } from './overlays/zones.ts';
 import { rangeCircle } from './overlays/range.ts';
 import { Effects } from './effects/particles.ts';
 import { defensePosition } from '../world/surface.ts';
@@ -50,6 +51,7 @@ export class CanvasRenderer implements Renderer {
   mapMode: 'operational' | 'cartographic' | 'tactical' = 'operational';
   preview?: { point: Point; kind: DefenseKind; valid: boolean };
   hover?: Point;
+  draft?: { points: Point[]; zone: boolean; valid: boolean };
   private vector?: HTMLCanvasElement;
   private survey?: HTMLCanvasElement;
   private tacticalMap?: HTMLCanvasElement;
@@ -238,6 +240,7 @@ export class CanvasRenderer implements Renderer {
             : 'vector';
     if (this.canvas.dataset.basemap !== base) this.canvas.dataset.basemap = base;
     if (this.settings.heatmap) this.density.draw(ctx, game);
+    paintZones(ctx, game, t.s);
     const selected = this.selectedBuilding;
     if (selected) {
       ctx.beginPath();
@@ -285,10 +288,19 @@ export class CanvasRenderer implements Renderer {
     }
     for (const o of game.objects) {
       const [x, y] = defensePosition(game.g, o);
-      const size = o.kind === 'wall' && o.point ? 4.8 / metres : iconSize;
+      const size = (o.kind === 'wall' || o.kind === 'gate') && o.point ? 4.8 / metres : iconSize;
       if (x + size < left || x - size > right || y + size < top || y - size > bottom) continue;
-      paintDefense(ctx, o.kind, x, y, size, t.s);
-      if (o.kind === 'wall' && o.hp < (TYPES.wall.hp ?? 35) && size * t.s >= 5) {
+      const zone =
+        o.zoneId && o.kind === 'gate' ? game.zones?.find((z) => z.id === o.zoneId) : undefined;
+      const angle = zone
+        ? Math.atan2(zone.points[1][1] - zone.points[0][1], zone.points[1][0] - zone.points[0][0])
+        : 0;
+      paintDefense(ctx, o.kind, x, y, size, t.s, o.open !== false, angle);
+      if (
+        (o.kind === 'wall' || o.kind === 'gate') &&
+        o.hp < (TYPES.wall.hp ?? 35) &&
+        size * t.s >= 5
+      ) {
         ctx.fillStyle = '#1b211e';
         ctx.fillRect(x - size / 2, y - size / 2 - 3 / t.s, size, 2 / t.s);
         ctx.fillStyle = '#e9b86c';
@@ -326,6 +338,7 @@ export class CanvasRenderer implements Renderer {
       ctx.arc(x, y, Math.max(iconSize / 2, 5 / t.s), 0, Math.PI * 2);
       ctx.stroke();
     }
+    if (this.draft) paintDraft(ctx, this.draft.points, this.draft.zone, this.draft.valid, t.s);
     if (this.settings.effects) this.effects.draw(ctx, performance.now(), t.s);
     if (this.debug) {
       ctx.strokeStyle = '#bceacc99';

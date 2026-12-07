@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { startingMap } from '../src/maps/starting-map.ts';
+import { GameSession } from '../src/simulation/game.ts';
+import { planFortification } from '../src/defense/zones.ts';
 import { pathToFileURL } from 'node:url';
 if (process.env.GITHUB_ACTIONS === 'true') {
   execFileSync(
@@ -97,6 +100,44 @@ try {
       .locator('#map')
       .click({ position: { x: bounds.width / 2, y: (bounds.height - side) / 2 + side * 0.09 } });
     assert.equal(await page.locator('#budget').textContent(), '915');
+
+    if (viewport.width === 1440) {
+      const world = startingMap(),
+        session = new GameSession(world);
+      const screen = (p) => ({
+        x: (bounds.width - side) / 2 + (p[0] / world.n) * side,
+        y: (bounds.height - side) / 2 + (p[1] / world.n) * side,
+      });
+      let points, plan;
+      for (let y = 0.12; y < 0.28 && !points; y += 0.02)
+        for (let x = 0.25; x < 0.65 && !points; x += 0.02) {
+          const candidate = [
+            [x, y],
+            [x + 0.045, y],
+            [x + 0.045, y + 0.045],
+            [x, y + 0.045],
+          ].map(([x, y]) => [x * world.n, y * world.n]);
+          const next = planFortification(session, candidate, true);
+          if (!next.error) {
+            points = candidate;
+            plan = next;
+          }
+        }
+      assert.ok(points, 'testowa strefa na otwartym terenie Janika');
+      await page.locator('#fortify-zone').click();
+      for (const point of points) await page.locator('#map').click({ position: screen(point) });
+      assert.match(await page.locator('#fortify-status').textContent(), /Koszt/);
+      await page.locator('#fortify-finish').click();
+      assert.match(await page.locator('#status').textContent(), /Strefa utworzona/);
+      const gate = plan.objects.find((o) => o.kind === 'gate');
+      await page.locator('#gate-control').click();
+      await page.locator('#map').click({ position: screen(gate.point) });
+      assert.match(await page.locator('#status').textContent(), /Brama zamknięta/);
+      await page.locator('#map').click({ position: screen(gate.point) });
+      assert.match(await page.locator('#status').textContent(), /Brama otwarta/);
+      await page.locator('#inspect').click();
+      console.log('Strefa wielokątowa i otwieranie/zamykanie bramy OK');
+    }
 
     assert.equal(await page.locator('#civil').textContent(), '650');
     await page.locator('#operations-toggle').click();

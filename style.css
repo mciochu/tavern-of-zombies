@@ -806,3 +806,39 @@ footer {
     display: none;
   }
 }
+#fortify-panel {
+  position: absolute;
+  left: 10px;
+  bottom: 55px;
+  max-width: min(330px, 72vw);
+  padding: 10px;
+  background: #14201fee;
+  border: 1px solid #6f8a73;
+  display: grid;
+  gap: 6px;
+  z-index: 2;
+}
+#fortify-panel small {
+  color: #d0dfc8;
+}
+#fortify-panel div {
+  display: flex;
+  gap: 5px;
+}
+#fortify-panel button {
+  padding: 6px;
+}
+#fortify-line,
+#fortify-zone,
+#gate-control {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+@media (max-height: 500px) {
+  #fortify-panel {
+    bottom: 4px;
+    padding: 5px;
+    font-size: 10px;
+    max-width: 45vw;
+  }
+}

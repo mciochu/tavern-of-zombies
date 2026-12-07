@@ -126,6 +126,13 @@
             ><small>MINIMAPA · N ↑</small>
           </div>
           <small id="density-legend" hidden>Zombie / sektor · zielony → czerwony (log.)</small>
+          <div id="fortify-panel" hidden>
+            <strong id="fortify-title"></strong><small id="fortify-status"></small>
+            <div>
+              <button id="fortify-finish">Zbuduj</button><button id="fortify-undo">Cofnij</button
+              ><button id="fortify-cancel">Anuluj</button>
+            </div>
+          </div>
           <div class="zoom">
             <button id="plus">+</button><button id="minus">−</button
             ><button id="fit">Dopasuj</button>
@@ -152,7 +159,10 @@
         <section class="defense-bar" aria-labelledby="defense-title">
           <h2 id="defense-title">Rozmieszczanie obrony</h2>
           <div id="tools"></div>
-          <button id="inspect">Inspekcja</button><button id="erase">Usuń konstrukcję</button>
+          <button id="fortify-line">Linia barykad</button
+          ><button id="fortify-zone">Strefa bezpieczeństwa</button
+          ><button id="gate-control">Steruj bramą</button><button id="inspect">Inspekcja</button
+          ><button id="erase">Usuń konstrukcję</button>
         </section>
       </section>
     </main>

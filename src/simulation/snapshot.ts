@@ -1,3 +1,5 @@
+import { simplePolygon } from '../defense/zones.ts';
+import { polygon } from '../world/polygon.ts';
 import { isRoadInfo } from '../world/roads.ts';
 import { isBuildingIdentity } from '../world/buildings.ts';
 import { isCommand } from './commands.ts';
@@ -16,6 +18,7 @@ export interface Snapshot
     | 'tick'
     | 'units'
     | 'objects'
+    | 'zones'
     | 'saved'
     | 'dead'
     | 'outcome'
@@ -110,11 +113,41 @@ export function decodeSnapshot(input: unknown): Snapshot {
     assert((u.kind === 'civil' || u.kind === 'zombie') && integer(u.hp, 1) && integer(u.panic));
     previousId = u.id;
   }
+  if (s.zones !== undefined) {
+    assert(w.geography && Array.isArray(s.zones) && s.zones.length <= 8);
+    const ids = new Set<number>();
+    for (const z of s.zones) {
+      assert(
+        z &&
+          integer(z.id, 1) &&
+          !ids.has(z.id) &&
+          Array.isArray(z.points) &&
+          z.points.length >= 3 &&
+          z.points.length <= 12 &&
+          z.points.every(onMap) &&
+          simplePolygon(z.points) &&
+          onMap(z.target) &&
+          polygon(z.points, ...z.target) &&
+          integer(z.segments, 3, 160),
+      );
+      ids.add(z.id);
+    }
+  }
   assert(Array.isArray(s.objects));
   const occupied = new Set<number>();
   for (const o of s.objects) {
     assert(o && Object.hasOwn(TYPES, o.kind) && cell(o.i) && integer(o.hp) && terrain(o.base));
     assert(o.owner === undefined || integer(o.owner, 1));
+    assert(o.open === undefined || (o.kind === 'gate' && typeof o.open === 'boolean'));
+    assert(
+      o.zoneId === undefined ||
+        ((o.kind === 'wall' || o.kind === 'gate') && s.zones?.some((z) => z.id === o.zoneId)),
+    );
+    if (o.kind === 'gate' && o.open === false) {
+      assert(o.hp > 0);
+      if (!o.point) assert(w.cells[o.i] === Terrain.Wall);
+    }
+
     if (o.point !== undefined) {
       assert(
         w.geography &&

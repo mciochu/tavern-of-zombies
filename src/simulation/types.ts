@@ -19,7 +19,15 @@ export interface Unit {
   hp: number;
   panic: number;
 }
+export interface SafeZone {
+  id: number;
+  points: Point[];
+  target: Point;
+  segments: number;
+}
 export interface Defense {
+  open?: boolean;
+  zoneId?: number;
   point?: Point;
   owner?: number;
   kind: DefenseKind;
@@ -64,6 +72,7 @@ export interface State {
   tick: number;
   units: Unit[];
   objects: Defense[];
+  zones?: SafeZone[];
   saved: number;
   dead: number;
   outcome?: Outcome;

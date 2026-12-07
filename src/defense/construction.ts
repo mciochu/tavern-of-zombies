@@ -27,6 +27,7 @@ export function place(s: State, kind: DefenseKind, i: number): boolean {
   }
   s.budget -= t.cost;
   s.objects.push({ kind, i, hp: t.hp ?? 0, base: s.g.cells[i] });
+  if (kind === 'gate') s.objects.at(-1)!.open = true;
   if (kind === 'wall') {
     s.g.cells[i] = Terrain.Wall;
     recordEdit(s, i);
@@ -38,7 +39,7 @@ export function remove(s: State, i: number): boolean {
   const k = s.objects.findIndex((o) => o.i === i);
   if (k < 0) return false;
   const [o] = s.objects.splice(k, 1);
-  if (o.kind === 'wall') {
+  if (o.kind === 'wall' || (o.kind === 'gate' && o.open === false)) {
     s.g.cells[i] = o.base;
     recordEdit(s, i);
   }
@@ -84,6 +85,7 @@ export function placeSurface(s: State, kind: DefenseKind, i: number, point: Poin
   const spec = TYPES[kind];
   s.budget -= spec.cost;
   s.objects.push({ kind, i, point: [...point], hp: spec.hp ?? 0, base: ground.terrain(point) });
+  if (kind === 'gate') s.objects.at(-1)!.open = true;
   if (kind === 'wall') {
     ground.updateWalls(s.objects);
     recordEdit(s, i);
@@ -94,8 +96,12 @@ export function removeSurface(s: State, point: Point, player: number) {
   if (s.phase !== 'plan') return false;
   const object = findAt(s, point);
   if (!object || (object.owner ?? 1) !== player) return false;
-  if (object.kind === 'wall') destroyWall(s, object);
-  else s.objects.splice(s.objects.indexOf(object), 1);
+  if (object.kind === 'wall' || (object.kind === 'gate' && object.open === false))
+    destroyWall(s, object);
+  else {
+    s.objects.splice(s.objects.indexOf(object), 1);
+    if (object.zoneId !== undefined) recordEdit(s, object.i);
+  }
   s.budget += TYPES[object.kind].cost;
   return true;
 }
@@ -111,6 +117,47 @@ export function destroyWall(s: State, wall: Defense) {
 export function attackWall(s: State, u: Unit, field: Int32Array) {
   if (field[u.i] >= 0) return;
   const near = neighbors(s.g, u.i),
-    o = s.objects.find((o) => o.kind === 'wall' && near.includes(o.i));
+    o = s.objects.find(
+      (o) => (o.kind === 'wall' || (o.kind === 'gate' && o.open === false)) && near.includes(o.i),
+    );
   if (o && --o.hp <= 0) destroyWall(s, o);
+}
+
+export function toggleGate(s: State, i: number, point: Point | undefined, player: number) {
+  if (s.phase === 'end') return false;
+  const gate = gateAt(s, point ?? defensePosition(s.g, { i, kind: 'gate', base: 0, hp: 1 }));
+  if (!gate || (gate.owner ?? 1) !== player) return false;
+  const closing = gate.open !== false;
+  if (
+    closing &&
+    s.units.some((u) =>
+      s.ground && u.motion
+        ? distance(u.motion.point, defensePosition(s.g, gate)) <= 2.4 / s.ground.metres
+        : u.i === gate.i,
+    )
+  )
+    return false;
+  gate.open = !closing;
+  if (s.ground) s.ground.updateWalls(s.objects);
+  else s.g.cells[gate.i] = closing ? Terrain.Wall : gate.base;
+  recordEdit(s, gate.i);
+  return true;
+}
+
+export function gateAt(s: State, point: Point): Defense | undefined {
+  if (!s.ground)
+    return s.objects.find(
+      (o) => o.kind === 'gate' && o.i === Math.floor(point[1]) * s.g.n + Math.floor(point[0]),
+    );
+  let closest: Defense | undefined,
+    best = 3 / s.ground.metres;
+  for (const o of s.objects) {
+    if (o.kind !== 'gate') continue;
+    const d = distance(defensePosition(s.g, o), point);
+    if (d <= best) {
+      closest = o;
+      best = d;
+    }
+  }
+  return closest;
 }

@@ -86,7 +86,7 @@ export class Ground {
   readonly metres: number;
   private readonly bins = new Map<number, Shape[]>();
   private readonly obstacles = new Map<number, Shape[]>();
-  private walls: readonly Defense[] = [];
+  private readonly wallBins = new Map<number, Defense[]>();
   private readonly columns: number;
 
   constructor(world: World) {
@@ -132,7 +132,17 @@ export class Ground {
   }
 
   updateWalls(objects: readonly Defense[]) {
-    this.walls = objects.filter((object) => object.kind === 'wall');
+    this.wallBins.clear();
+    for (const object of objects) {
+      if (object.kind !== 'wall' && !(object.kind === 'gate' && object.open === false)) continue;
+      const centre = defensePosition(this.world, object),
+        radius = object.point ? 2.4 / this.metres : 0.5;
+      for (const key of this.keys(boundsOf([centre], radius))) {
+        const bucket = this.wallBins.get(key);
+        if (bucket) bucket.push(object);
+        else this.wallBins.set(key, [object]);
+      }
+    }
   }
   inside([x, y]: Point) {
     return x >= 0 && y >= 0 && x < this.world.n && y < this.world.n;
@@ -226,10 +236,12 @@ export class Ground {
           : 1;
   }
   private wallHit(edge: Edge) {
-    for (const wall of this.walls) {
-      const centre = defensePosition(this.world, wall);
-      const radius = wall.point ? 2.4 / this.metres : 0.5;
-      if (distance2(...centre, edge) <= radius * radius) return true;
+    for (const key of this.keys(boundsOf(edge, 0))) {
+      for (const wall of this.wallBins.get(key) ?? []) {
+        const centre = defensePosition(this.world, wall),
+          radius = wall.point ? 2.4 / this.metres : 0.5;
+        if (distance2(...centre, edge) <= radius * radius) return true;
+      }
     }
     return false;
   }

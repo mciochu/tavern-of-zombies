@@ -1,8 +1,10 @@
+import { planFortification } from '../defense/zones.ts';
+import type { Point } from '../world/types.ts';
 import { Minimap } from '../render/overlays/minimap.ts';
 import { bindMainMenu } from '../ui/main-menu.ts';
 import { bindOperations, bindVisualSettings, visualSettings } from '../ui/operations.ts';
 import { toolIcon } from '../ui/icons.ts';
-import { canPlaceSurface } from '../defense/construction.ts';
+import { canPlaceSurface, gateAt } from '../defense/construction.ts';
 import { pass } from '../world/grid.ts';
 import { positionCell } from '../world/surface.ts';
 import { GameSession } from '../simulation/game.ts';
@@ -24,9 +26,12 @@ import { bindMapPanel } from '../ui/map-panel.ts';
 import { updateHud } from '../ui/hud.ts';
 import { debugOverlay } from '../ui/debug.ts';
 import { pl } from '../i18n/pl.ts';
+type Tool = DefenseKind | 'erase' | 'inspect' | 'line' | 'zone' | 'gateControl';
+let draft: Point[] = [];
+let draftPlan: ReturnType<typeof planFortification> | undefined;
 let source = startingMap(),
   game: GameSession,
-  selected: DefenseKind | 'erase' | 'inspect' = 'guard',
+  selected: Tool = 'guard',
   paused = false;
 const renderer = new CanvasRenderer(element('map', 'canvas'));
 const terrainLabel = byId('map-terrain');
@@ -122,6 +127,7 @@ function loadWorld(world: typeof source) {
 function setSession(next: GameSession) {
   game?.close();
   game = next;
+  if (selected === 'line' || selected === 'zone') choose('inspect');
   renderer.effects.clear();
   renderer.preview = undefined;
   renderer.hover = undefined;
@@ -146,13 +152,53 @@ function setSession(next: GameSession) {
   byId('map-attribution').hidden = !game.g.geography;
   updateHud(game);
 }
-function choose(k: DefenseKind | 'erase' | 'inspect') {
+function updateDraft(point?: Point) {
+  const active = selected === 'line' || selected === 'zone';
+  byId('fortify-panel').hidden = !active;
+  if (!active) {
+    renderer.draft = undefined;
+    return;
+  }
+  const zone = selected === 'zone',
+    points = point && draft.length < (zone ? 12 : 2) ? [...draft, point] : draft;
+  const complete = zone ? draft.length >= 3 : draft.length === 2;
+  const plan = complete
+    ? point
+      ? draftPlan
+      : (draftPlan = planFortification(game, draft, zone))
+    : undefined;
+  renderer.draft = { points: complete ? draft : points, zone, valid: !plan?.error };
+  byId('fortify-title').textContent = zone ? 'Strefa bezpieczeństwa' : 'Linia barykad';
+  byId('fortify-status').textContent = plan
+    ? (plan.error ??
+      'Koszt ' +
+        plan.cost +
+        ' · ' +
+        plan.objects.length +
+        ' segmentów' +
+        (zone ? ' · 1 brama' : ''))
+    : zone
+      ? 'Wskaż 3–12 wierzchołków obwodu. Pierwszy bok zawiera bramę.'
+      : 'Wskaż początek i koniec odcinka.';
+  element('fortify-finish', 'button').disabled = !complete || !!plan?.error;
+  element('fortify-undo', 'button').disabled = !draft.length;
+}
+function choose(k: Tool) {
   selected = k;
+  draft = [];
+  draftPlan = undefined;
+  updateDraft();
   renderer.preview = undefined;
   for (const b of byId('tools').querySelectorAll('button'))
     b.classList.toggle('active', b.dataset.kind === k);
   byId('erase').classList.toggle('active', k === 'erase');
   byId('inspect').classList.toggle('active', k === 'inspect');
+  for (const [id, tool] of [
+    ['fortify-line', 'line'],
+    ['fortify-zone', 'zone'],
+    ['gate-control', 'gateControl'],
+  ])
+    byId(id).classList.toggle('active', k === tool);
 }
 for (const kind of Object.keys(TYPES) as DefenseKind[]) {
   const b = document.createElement('button');
@@ -165,6 +211,7 @@ choose(selected);
 element('erase', 'button').onclick = () => choose('erase');
 element('start', 'button').onclick = () => {
   if (game.start()) {
+    if (selected === 'line' || selected === 'zone') choose('gateControl');
     paused = false;
     updateHud(game);
   }
@@ -183,6 +230,23 @@ bindCanvas(
   renderer,
   () => game.g,
   (point) => {
+    if (selected === 'gateControl') {
+      const gate = gateAt(game, point);
+      byId('status').textContent = game.toggleGateAt(point)
+        ? gate?.kind === 'gate' && gate.open === false
+          ? 'Brama zamknięta.'
+          : 'Brama otwarta.'
+        : 'Wybierz bramę; nie można jej zamknąć, gdy ktoś stoi w przejściu.';
+      updateHud(game);
+      return;
+    }
+    if (selected === 'line' || selected === 'zone') {
+      if (draft.length < (selected === 'zone' ? 12 : 2)) {
+        draft.push(point);
+        updateDraft();
+      }
+      return;
+    }
     const building = game.ground?.buildingAt(point);
     renderer.selectedBuilding = building;
     showBuilding(building);
@@ -194,7 +258,16 @@ bindCanvas(
   (point) => {
     renderer.hover = point;
     renderer.preview = undefined;
-    if (point && selected !== 'erase' && selected !== 'inspect' && game.phase === 'plan') {
+    if (selected === 'line' || selected === 'zone') updateDraft(point);
+    if (
+      point &&
+      selected !== 'erase' &&
+      selected !== 'inspect' &&
+      selected !== 'line' &&
+      selected !== 'zone' &&
+      selected !== 'gateControl' &&
+      game.phase === 'plan'
+    ) {
       const valid = game.ground
         ? canPlaceSurface(game, selected, point)
         : pass(game.g, positionCell(game.g, point)) &&
@@ -262,7 +335,11 @@ resumeSave.onclick = async () => {
     const next = GameSession.load(data);
     source = cloneWorld(next.g);
     for (const object of next.objects) {
-      if (object.kind === 'wall' && !object.point) source.cells[object.i] = object.base;
+      if (
+        (object.kind === 'wall' || (object.kind === 'gate' && object.open === false)) &&
+        !object.point
+      )
+        source.cells[object.i] = object.base;
     }
     for (const [id, value] of [
       ['population', next.scenario.population],
@@ -305,6 +382,25 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 element('inspect', 'button').onclick = () => choose('inspect');
+element('fortify-line', 'button').onclick = () => choose('line');
+element('fortify-zone', 'button').onclick = () => choose('zone');
+element('gate-control', 'button').onclick = () => choose('gateControl');
+element('fortify-undo', 'button').onclick = () => {
+  draft.pop();
+  updateDraft();
+};
+element('fortify-cancel', 'button').onclick = () => choose('inspect');
+element('fortify-finish', 'button').onclick = () => {
+  if (selected !== 'line' && selected !== 'zone') return;
+  if (game.fortify(draft, selected === 'zone')) {
+    byId('status').textContent =
+      selected === 'zone'
+        ? 'Strefa utworzona. Wpuść cywilów, następnie zamknij bramę.'
+        : 'Zbudowano linię barykad.';
+    choose('inspect');
+    updateHud(game);
+  } else updateDraft();
+};
 renderer.canvas.oncontextmenu = (e) => {
   e.preventDefault();
   choose('inspect');
