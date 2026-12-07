@@ -60,7 +60,7 @@ export function findAt(s: State, point: Point): Defense | undefined {
   }
   return best;
 }
-export function placeSurface(s: State, kind: DefenseKind, i: number, point: Point): boolean {
+export function canPlaceSurface(s: State, kind: DefenseKind, point: Point): boolean {
   const ground = s.ground;
   const spec = TYPES[kind];
   if (!ground || !spec || s.phase !== 'plan' || s.budget < spec.cost) return false;
@@ -75,6 +75,12 @@ export function placeSurface(s: State, kind: DefenseKind, i: number, point: Poin
     s.units.some((unit) => unit.motion && distance(point, unit.motion.point) <= radius)
   )
     return false;
+  return true;
+}
+export function placeSurface(s: State, kind: DefenseKind, i: number, point: Point): boolean {
+  if (!canPlaceSurface(s, kind, point)) return false;
+  const ground = s.ground!;
+  const spec = TYPES[kind];
   s.budget -= spec.cost;
   s.objects.push({ kind, i, point: [...point], hp: spec.hp ?? 0, base: ground.terrain(point) });
   if (kind === 'wall') {

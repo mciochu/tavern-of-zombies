@@ -148,6 +148,7 @@ export class GameSession implements State {
       : this.remove(i);
   }
 
+  onVisual?: State['onVisual'];
   get units() {
     return this.registry.all;
   }

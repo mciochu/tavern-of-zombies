@@ -1,10 +1,12 @@
+import { operational, roadColor } from './styles/operational.ts';
+import { paintBuilding } from './world/buildings.ts';
 import { BUILDING_COLORS } from './building-colors.ts';
 import { ROAD_STYLES } from '../world/roads.ts';
 import { cellMetres } from '../world/coordinates.ts';
 import { Terrain } from '../world/types.ts';
 import type { Feature, Point, TerrainType, World } from '../world/types.ts';
 
-type MapStyle = 'paper' | 'survey' | 'tactical';
+type MapStyle = 'paper' | 'survey' | 'tactical' | 'operational';
 const paper: Record<TerrainType, string> = {
   [Terrain.Ground]: '#e1e4d7',
   [Terrain.Grass]: '#b7cca3',
@@ -58,7 +60,7 @@ export function paintVector(
   ctx.save();
   const [a, b] = cellMetres(world);
   const metres = (a + b) / 2;
-  const palette = mode === 'tactical' ? tactical : paper;
+  const palette = mode === 'operational' ? operational : mode === 'tactical' ? tactical : paper;
   if (mode !== 'survey') {
     ctx.fillStyle = palette[Terrain.Ground];
     ctx.fillRect(0, 0, world.n, world.n);
@@ -76,6 +78,10 @@ export function paintVector(
   }
   function paint(feature: Feature) {
     const type = feature.type;
+    if (mode === 'operational' && type === Terrain.Building && feature.closed) {
+      paintBuilding(ctx, feature, metres, true);
+      return;
+    }
     const color =
       type === Terrain.Building
         ? BUILDING_COLORS[feature.building?.kind ?? 'unknown']
@@ -113,12 +119,16 @@ export function paintVector(
       const color = casing
         ? feature.bridge
           ? '#9a6636'
-          : '#887760'
-        : road?.surface === 'gravel'
-          ? '#dbc099'
-          : road?.surface === 'rough'
-            ? '#b29373'
-            : style.fill;
+          : mode === 'operational'
+            ? '#3d4540'
+            : '#887760'
+        : mode === 'operational'
+          ? roadColor(kind, road?.surface)
+          : road?.surface === 'gravel'
+            ? '#dbc099'
+            : road?.surface === 'rough'
+              ? '#b29373'
+              : style.fill;
       ctx.fillStyle = ctx.strokeStyle = color;
       if (feature.closed) {
         if (casing) {

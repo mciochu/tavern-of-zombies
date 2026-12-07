@@ -1,3 +1,8 @@
+import { bindOperations, bindVisualSettings, visualSettings } from '../ui/operations.ts';
+import { toolIcon } from '../ui/icons.ts';
+import { canPlaceSurface } from '../defense/construction.ts';
+import { pass } from '../world/grid.ts';
+import { positionCell } from '../world/surface.ts';
 import { GameSession } from '../simulation/game.ts';
 import type { DefenseKind } from '../simulation/types.ts';
 import { cellMetres } from '../world/coordinates.ts';
@@ -19,7 +24,7 @@ import { debugOverlay } from '../ui/debug.ts';
 import { pl } from '../i18n/pl.ts';
 let source = startingMap(),
   game: GameSession,
-  selected: DefenseKind | 'erase' = 'guard',
+  selected: DefenseKind | 'erase' | 'inspect' = 'guard',
   paused = false;
 const renderer = new CanvasRenderer(element('map', 'canvas'));
 const terrainLabel = byId('map-terrain');
@@ -36,10 +41,24 @@ const terrainNames = {
   [Terrain.Rail]: 'Tor kolejowy',
   [Terrain.Barrier]: 'Ogrodzenie lub mur · przeszkoda',
 };
-const tactical = element('tactical', 'button');
+const tactical = element('tactical', 'button'),
+  operations = bindOperations();
+renderer.settings = visualSettings();
+bindVisualSettings(renderer.settings);
+const statusMirror = new MutationObserver(() => {
+  byId('live-status').textContent = byId('status').textContent;
+});
+statusMirror.observe(byId('status'), { childList: true, characterData: true, subtree: true });
+const modes = ['operational', 'cartographic', 'tactical'] as const;
+const modeNames = {
+  operational: 'Operacyjna',
+  cartographic: 'Kartograficzna',
+  tactical: 'Taktyczna',
+};
 tactical.onclick = () => {
-  renderer.tactical = !renderer.tactical;
-  tactical.setAttribute('aria-pressed', String(renderer.tactical));
+  renderer.mapMode = modes[(modes.indexOf(renderer.mapMode) + 1) % modes.length];
+  tactical.textContent = modeNames[renderer.mapMode];
+  tactical.setAttribute('aria-pressed', String(renderer.mapMode !== 'operational'));
 };
 let clock: FixedClock;
 const debug = debugOverlay(renderer);
@@ -63,6 +82,11 @@ function loadWorld(world: typeof source) {
 function setSession(next: GameSession) {
   game?.close();
   game = next;
+  renderer.effects.clear();
+  renderer.preview = undefined;
+  game.onVisual = (e) => {
+    if (renderer.settings.effects) renderer.effects.add(e, performance.now());
+  };
   hudTick = -1;
   paused = false;
   clock = new FixedClock(game.scenario.tickMs);
@@ -81,15 +105,17 @@ function setSession(next: GameSession) {
   byId('map-attribution').hidden = !game.g.geography;
   updateHud(game);
 }
-function choose(k: DefenseKind | 'erase') {
+function choose(k: DefenseKind | 'erase' | 'inspect') {
   selected = k;
+  renderer.preview = undefined;
   for (const b of byId('tools').querySelectorAll('button'))
     b.classList.toggle('active', b.dataset.kind === k);
   byId('erase').classList.toggle('active', k === 'erase');
+  byId('inspect').classList.toggle('active', k === 'inspect');
 }
 for (const kind of Object.keys(TYPES) as DefenseKind[]) {
   const b = document.createElement('button');
-  b.textContent = pl.defense[kind] + ' · ' + TYPES[kind].cost;
+  b.append(toolIcon(kind), document.createTextNode(pl.defense[kind] + ' · ' + TYPES[kind].cost));
   b.dataset.kind = kind;
   b.onclick = () => choose(kind);
   byId('tools').append(b);
@@ -119,12 +145,22 @@ bindCanvas(
     const building = game.ground?.buildingAt(point);
     renderer.selectedBuilding = building;
     showBuilding(building);
-    if (building && selected !== 'erase') return;
+    if (selected === 'inspect' || (building && selected !== 'erase')) return;
     const ok = selected === 'erase' ? game.removeAt(point) : game.placeAt(selected, point);
     byId('status').textContent = ok ? pl.placed : pl.invalidPlacement;
     updateHud(game);
   },
   (point) => {
+    renderer.hover = point;
+    renderer.preview = undefined;
+    if (point && selected !== 'erase' && selected !== 'inspect' && game.phase === 'plan') {
+      const valid = game.ground
+        ? canPlaceSurface(game, selected, point)
+        : pass(game.g, positionCell(game.g, point)) &&
+          game.budget >= TYPES[selected].cost &&
+          !game.objects.some((o) => o.i === positionCell(game.g, point));
+      renderer.preview = { point, kind: selected, valid };
+    }
     const building = point && game.ground?.buildingAt(point);
     const label = building && buildingLabel(building);
     const surface = point && game.ground?.surfaceAt(point);
@@ -149,11 +185,13 @@ bindMapPanel(
   (next) => {
     loadWorld(next);
     renderer.camera.fit();
+    operations.show(false);
   },
   () => {
     loadWorld(demo());
     renderer.camera.fit();
     byId('status').textContent = pl.demo;
+    operations.show(false);
   },
 );
 const save = element('save', 'button'),
@@ -220,5 +258,26 @@ function frame(now: number) {
   debug?.(now, game, clock, performance.now() - renderStarted);
   requestAnimationFrame(frame);
 }
+element('inspect', 'button').onclick = () => choose('inspect');
+renderer.canvas.oncontextmenu = (e) => {
+  e.preventDefault();
+  choose('inspect');
+};
+window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName))
+    return;
+  const key = e.key.toLowerCase();
+  if (key === 'escape') {
+    choose('inspect');
+    operations.show(false);
+  }
+  const k = ['wall', 'gate', 'guard', 'heavy', 'safe'] as const;
+  const i = Number(key) - 1;
+  if (i >= 0 && i < k.length) choose(k[i]);
+  if (key === 'w') renderer.camera.panY += 45;
+  if (key === 's') renderer.camera.panY -= 45;
+  if (key === 'a') renderer.camera.panX += 45;
+  if (key === 'd') renderer.camera.panX -= 45;
+});
 reset();
 requestAnimationFrame(frame);

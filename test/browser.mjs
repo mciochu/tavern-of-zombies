@@ -58,6 +58,11 @@ try {
     await page.goto(url + '?debug=1', { waitUntil: 'domcontentloaded' });
     assert.match(await page.locator('#maptitle').textContent(), /Janik/);
     assert.ok(await page.locator('#map-attribution').isVisible());
+    await page.waitForFunction(
+      () => document.querySelector('#map').dataset.basemap === 'operational',
+    );
+    assert.equal(mapTiles, 0);
+    await page.locator('#tactical').click();
     if (!process.env.SMOKE_URL) {
       try {
         await page.waitForFunction(
@@ -72,24 +77,34 @@ try {
     await page.locator('#tactical').click();
     await page.waitForFunction(() => document.querySelector('#map').dataset.basemap === 'tactical');
     await page.locator('#tactical').click();
-    if (!process.env.SMOKE_URL) {
-      await page.waitForFunction(() => document.querySelector('#map').dataset.basemap === 'osm');
-    }
-    await page.locator('canvas').click({
-      position: { x: Math.floor((await page.locator('canvas').boundingBox()).width / 2), y: 58 },
-    });
+    await page.waitForFunction(
+      () => document.querySelector('#map').dataset.basemap === 'operational',
+    );
+    assert.equal(await page.locator('html').evaluate((el) => el.scrollHeight), viewport.height);
+    const bounds = await page.locator('canvas').boundingBox();
+    const side = Math.min(bounds.width, bounds.height);
+    await page
+      .locator('canvas')
+      .click({ position: { x: bounds.width / 2, y: (bounds.height - side) / 2 + side * 0.09 } });
     assert.equal(await page.locator('#budget').textContent(), '915');
 
     assert.equal(await page.locator('#civil').textContent(), '650');
+    await page.locator('#operations-toggle').click();
     await page.locator('#save').click();
+    await page.waitForFunction(() =>
+      document.querySelector('#status').textContent.includes('Zapisano'),
+    );
+    await page.locator('#operations-close').click();
     await page.locator('#start').click();
     await page.waitForFunction(() => Number(document.querySelector('#zombie').textContent) > 0);
     await page.locator('#pause').click();
+    await page.locator('#operations-toggle').click();
     await page.locator('#resume-save').click();
     await page.waitForFunction(() =>
       document.querySelector('#status').textContent.includes('Wczytano'),
     );
     assert.equal(await page.locator('#zombie').textContent(), '0');
+    await page.locator('#operations-close').click();
     await page.locator('#plus').click();
     await page.locator('#fit').click();
     const canvas = await page.locator('canvas').boundingBox();
@@ -128,6 +143,7 @@ try {
           json: { elements: requests++ ? [building, bakery] : [place] },
         }),
       );
+      await page.locator('#operations-toggle').click();
       await page.locator('#name').fill('Janik');
       await page.locator('#search button').click();
       try {
@@ -153,6 +169,7 @@ try {
         .click({ position: { x: mapBounds.width / 2, y: mapBounds.height / 2 } });
       assert.equal(await page.locator('#building-name').textContent(), 'Piekarnia testowa');
       assert.equal(await page.locator('#building-use').textContent(), 'Piekarnia');
+      await page.locator('#operations-toggle').click();
       await page.locator('#building-total').click();
       const swatch = page.locator('#building-kinds .building-swatch');
       assert.equal(await swatch.count(), 1);
@@ -171,6 +188,8 @@ try {
       );
       console.log('10 km, cztery części mapy, deduplikacja, Web Worker, budynki i zapis OK');
     }
+    if (!(await page.locator('#operations-panel').isVisible()))
+      await page.locator('#operations-toggle').click();
     await page.locator('#demo').click();
     await page.waitForFunction(() => document.querySelector('#map').dataset.basemap === 'demo');
     assert.equal(await page.locator('#map-attribution').isVisible(), false);

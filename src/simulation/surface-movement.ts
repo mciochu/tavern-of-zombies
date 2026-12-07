@@ -1,3 +1,4 @@
+import { emitVisual } from './visual-events.ts';
 import { BEHAVIOR, TYPES } from '../scenario/config.ts';
 import { SpatialIndex } from '../entities/spatial-index.ts';
 import { SurfaceRoutes } from '../navigation/surface-routes.ts';
@@ -81,6 +82,7 @@ export class SurfaceMovement {
             continue;
           if (s.random() < BEHAVIOR.zombie.infectionChance * s.scenario.difficulty) {
             infect(target);
+            emitVisual(s, { kind: 'infection', to: [...target.motion!.point] });
             buckets.changedKind(target, 'civil');
           }
         }
@@ -171,6 +173,7 @@ export class SurfaceMovement {
         target = unit;
         nearest = d;
       }
+      if (target) emitVisual(s, { kind: 'shot', from: [...from], to: [...target.motion!.point] });
       if (target && (target.hp -= spec.damage) <= 0) {
         target.kind = 'dead';
         buckets.changedKind(target, 'zombie');

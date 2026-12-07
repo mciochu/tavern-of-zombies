@@ -1,3 +1,4 @@
+import { emitVisual } from '../simulation/visual-events.ts';
 import { TYPES } from '../scenario/config.ts';
 import { index } from '../world/grid.ts';
 import type { SpatialIndex } from '../entities/spatial-index.ts';
@@ -23,6 +24,11 @@ export function combat(s: State, buckets: SpatialIndex) {
           }
       }
     if (target) {
+      emitVisual(s, {
+        kind: 'shot',
+        from: [ox + 0.5, oy + 0.5],
+        to: [(target.i % g.n) + 0.5, Math.floor(target.i / g.n) + 0.5],
+      });
       target.hp -= t.damage;
       if (target.hp <= 0) {
         target.kind = 'dead';

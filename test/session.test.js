@@ -94,3 +94,22 @@ test('projekcja szerokości i długości jest odwracalna', () => {
   assert.deepEqual(project(bounds, 51, 21), [0.25, 0.5]);
   assert.deepEqual(geographic(bounds, [0.25, 0.5]), [51, 21]);
 });
+
+test('obserwator efektów nie zmienia stanu ani deterministyczności nawet przy błędzie', () => {
+  const world = grid(5),
+    config = { population: 20, seed: 3 };
+  const a = new GameSession(world, config),
+    b = new GameSession(world, config);
+  let shots = 0;
+  b.onVisual = (event) => {
+    if (event.kind === 'shot') shots++;
+    throw Error('renderer');
+  };
+  for (const g of [a, b]) {
+    assert.ok(g.place('guard', 12));
+    assert.ok(g.start());
+    advance(g, 10);
+  }
+  assert.ok(shots > 0);
+  assert.equal(a.checksum(), b.checksum());
+});

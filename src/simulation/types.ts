@@ -48,7 +48,9 @@ export interface Counts {
   saved: number;
   dead: number;
 }
+export type VisualEvent = { kind: 'shot' | 'infection'; from?: Point; to: Point };
 export interface State {
+  onVisual?: (event: VisualEvent) => void;
   ground?: Ground;
   g: World;
   random: Random;

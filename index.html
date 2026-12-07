@@ -12,11 +12,16 @@
         <small>TAWERNA / DOWÓDZTWO KRYZYSOWE</small>
         <h1>TAVERN OF ZOMBIES</h1>
       </div>
-      <span id="phase">PRZYGOTOWANIE</span>
+      <span id="phase">PRZYGOTOWANIE</span
+      ><button id="operations-toggle" aria-expanded="false" aria-controls="operations-panel">
+        ☰ Operacje
+      </button>
     </header>
     <main>
-      <aside>
-        <h2>Wybierz miejscowość</h2>
+      <aside id="operations-panel" hidden>
+        <button id="operations-close" aria-label="Zamknij panel">Zamknij ×</button>
+        <h2>Centrum operacji</h2>
+        <h3>Wybierz miejscowość</h3>
         <form id="search">
           <input
             id="name"
@@ -59,6 +64,10 @@
         >
         <button id="save">Zapisz grę</button>
         <button id="resume-save">Wczytaj grę</button>
+        <h2>Grafika</h2>
+        <label><input id="setting-ranges" type="checkbox" /> Wszystkie zasięgi</label
+        ><label><input id="setting-effects" type="checkbox" /> Efekty walki</label
+        ><label><input id="setting-quality" type="checkbox" /> Detale jednostek</label>
       </aside>
       <section class="battle">
         <div class="stats">
@@ -82,9 +91,7 @@
               <strong id="building-name"></strong><small id="building-use"></small>
             </div>
           </div>
-          <button id="tactical" class="map-mode" aria-pressed="false" hidden>
-            Widok taktyczny
-          </button>
+          <button id="tactical" class="map-mode" aria-pressed="false" hidden>Operacyjna</button>
           <div class="zoom">
             <button id="plus">+</button><button id="minus">−</button
             ><button id="fit">Dopasuj</button>
@@ -105,12 +112,13 @@
             <option value="1">×1</option>
             <option value="2">×2</option>
             <option value="4">×4</option></select
-          ><button id="reset">Restart</button><span id="result" role="status"></span>
+          ><button id="reset">Restart</button><span id="result" role="status"></span
+          ><span id="live-status" role="status"></span>
         </div>
         <section class="defense-bar" aria-labelledby="defense-title">
           <h2 id="defense-title">Rozmieszczanie obrony</h2>
           <div id="tools"></div>
-          <button id="erase">Usuń konstrukcję</button>
+          <button id="inspect">Inspekcja</button><button id="erase">Usuń konstrukcję</button>
         </section>
       </section>
     </main>

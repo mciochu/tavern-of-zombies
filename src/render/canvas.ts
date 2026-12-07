@@ -5,10 +5,14 @@ import type { State, Unit } from '../simulation/types.ts';
 import { Camera } from './camera.ts';
 import { TileLayer } from './map-tiles.ts';
 import { paintVector, renderVectorMap, trace } from './terrain.ts';
-import { defenseIcon, markerColors, unitIcon } from './markers.ts';
-import { defensePosition, unitPosition } from '../world/surface.ts';
+import { markerColors } from './markers.ts';
+import { interpolated, paintUnit } from './entities/units.ts';
+import { paintDefense } from './entities/defense.ts';
+import { rangeCircle } from './overlays/range.ts';
+import { Effects } from './effects/particles.ts';
+import { defensePosition } from '../world/surface.ts';
 import { cellMetres } from '../world/coordinates.ts';
-import type { Feature, World } from '../world/types.ts';
+import type { Feature, World, Point } from '../world/types.ts';
 import type { DefenseKind } from '../simulation/types.ts';
 
 const palette = ['#25352b', '#788074', '#68736f', '#355c70', '#344d33', '#bd9464'];
@@ -37,12 +41,15 @@ function cachedChunk(bounds: Chunk, game: State) {
 export class CanvasRenderer implements Renderer {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly tiles = new TileLayer();
-  private readonly units = { civil: unitIcon('civil'), zombie: unitIcon('zombie') };
-  private readonly icons = new Map<DefenseKind, HTMLCanvasElement>();
+  readonly effects = new Effects();
+  settings = { ranges: false, effects: true, quality: true };
+  mapMode: 'operational' | 'cartographic' | 'tactical' = 'operational';
+  preview?: { point: Point; kind: DefenseKind; valid: boolean };
+  hover?: Point;
   private vector?: HTMLCanvasElement;
   private survey?: HTMLCanvasElement;
   private tacticalMap?: HTMLCanvasElement;
-  tactical = false;
+  private operationalMap?: HTMLCanvasElement;
   selectedBuilding?: Feature;
   private detailed?: { state: State; view: string; features: Feature[] };
   private readonly terrain = new Map<number, HTMLCanvasElement>();
@@ -64,8 +71,9 @@ export class CanvasRenderer implements Renderer {
   private prepare(game: State) {
     if (this.previous !== game) {
       this.previous = game;
-      this.vector = game.g.geography ? renderVectorMap(game.g) : undefined;
+      this.vector = undefined;
       this.survey = undefined;
+      this.operationalMap = undefined;
       this.tacticalMap = undefined;
       this.chunks = new Chunks(game.g.n);
       this.terrain.clear();
@@ -122,7 +130,8 @@ export class CanvasRenderer implements Renderer {
     const visible = [...this.chunks.within(left - 1, top - 1, right + 1, bottom + 1)];
     this.visibleChunks = visible.length;
     const geo = game.g.geography;
-    const showMap = !this.tactical && geo && this.vector;
+    const showMap =
+      this.mapMode === 'cartographic' && geo && (this.vector ??= renderVectorMap(game.g));
     const fine = game.ground && this.camera.zoom * Math.min(t.w, t.h) > 2500;
     let details: Feature[] | undefined;
     if (fine && game.ground) {
@@ -167,7 +176,14 @@ export class CanvasRenderer implements Renderer {
           ctx.drawImage(this.survey, 0, 0, n, n);
         }
       }
-    } else if (geo && this.tactical) {
+    } else if (geo && this.mapMode === 'operational') {
+      if (details) paintVector(ctx, game.g, 'operational', details);
+      else {
+        this.operationalMap ??= renderVectorMap(game.g, 'operational');
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(this.operationalMap, 0, 0, n, n);
+      }
+    } else if (geo && this.mapMode === 'tactical') {
       if (details) paintVector(ctx, game.g, 'tactical', details);
       else {
         this.tacticalMap ??= renderVectorMap(game.g, 'tactical');
@@ -189,7 +205,15 @@ export class CanvasRenderer implements Renderer {
         for (const key of this.terrain.keys()) if (!active.has(key)) this.terrain.delete(key);
       }
     }
-    const base = !geo ? 'demo' : this.tactical ? 'tactical' : tilesDrawn ? 'osm' : 'vector';
+    const base = !geo
+      ? 'demo'
+      : this.mapMode === 'operational'
+        ? 'operational'
+        : this.mapMode === 'tactical'
+          ? 'tactical'
+          : tilesDrawn
+            ? 'osm'
+            : 'vector';
     if (this.canvas.dataset.basemap !== base) this.canvas.dataset.basemap = base;
     const selected = this.selectedBuilding;
     if (selected) {
@@ -202,65 +226,56 @@ export class CanvasRenderer implements Renderer {
       ctx.fill('evenodd');
       ctx.stroke();
     }
-    const iconSize = Math.max(12, Math.min(24, t.s * 1.8)) / t.s;
+    const metres = game.ground?.metres ?? 6;
+    const iconSize = Math.max(6, Math.min(24, (t.s * 5) / metres)) / t.s;
     for (const o of game.objects) {
       const [x, y] = defensePosition(game.g, o);
-      const metres = game.ground?.metres;
       const nominal = TYPES[o.kind].range;
-      const range = nominal && (metres ? (nominal * 6) / metres : nominal);
-      const margin = Math.max(range ?? 0, iconSize);
-      if (x + margin < left || x - margin > right || y + margin < top || y - margin > bottom)
-        continue;
-      const color = markerColors[o.kind];
-      if (o.kind === 'wall' && o.point && metres) {
-        ctx.fillStyle = markerColors.wall + '70';
-        ctx.beginPath();
-        ctx.arc(x, y, 2.4 / metres, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      if (range) {
-        ctx.fillStyle = color + '29';
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.4 / t.s;
-        ctx.beginPath();
-        ctx.arc(x, y, range, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+      const range = nominal && (game.ground ? (nominal * 6) / metres : nominal);
+      if (
+        range &&
+        (this.settings.ranges ||
+          (this.hover && Math.hypot(x - this.hover[0], y - this.hover[1]) < iconSize))
+      ) {
+        if (x + range >= left && x - range <= right && y + range >= top && y - range <= bottom)
+          rangeCircle(ctx, x, y, range, markerColors[o.kind], t.s);
       }
     }
     for (const kind of ['civil', 'zombie'] as const) {
-      const dot = Math.max(3, Math.min(9, t.s * 0.44 + 1.3)) / t.s;
-      const icon = this.units[kind];
       for (const key of visible)
         for (const u of this.unitsByChunk.get(key) ?? EMPTY) {
           if (u.kind !== kind) continue;
-          const [oldX, oldY] = u.motion?.previous ?? unitPosition(game.g, u.previous);
-          const [newX, newY] = u.motion?.point ?? unitPosition(game.g, u.i);
-          const x = oldX + (newX - oldX) * alpha;
-          const y = oldY + (newY - oldY) * alpha;
-          if (x + 1 < left || x > right || y + 1 < top || y > bottom) continue;
-          const jitter = u.motion ? 0 : (((u.id * 13) % 9) - 4) * 0.035;
-          const cx = x + jitter,
-            cy = y - jitter;
-          ctx.drawImage(icon, cx - dot / 2, cy - dot / 2, dot, dot);
+          const [x, y] = interpolated(game, u, alpha);
+          if (x + 1 < left || x - 1 > right || y + 1 < top || y - 1 > bottom) continue;
+          paintUnit(ctx, u, x, y, t.s, metres, this.settings.quality);
         }
     }
     for (const o of game.objects) {
       const [x, y] = defensePosition(game.g, o);
-      if (
-        x + iconSize < left ||
-        x - iconSize > right ||
-        y + iconSize < top ||
-        y - iconSize > bottom
-      )
-        continue;
-      let icon = this.icons.get(o.kind);
-      if (!icon) {
-        icon = defenseIcon(o.kind);
-        this.icons.set(o.kind, icon);
-      }
-      ctx.drawImage(icon, x - iconSize / 2, y - iconSize / 2, iconSize, iconSize);
+      const size = o.kind === 'wall' && o.point ? 4.8 / metres : iconSize;
+      if (x + size < left || x - size > right || y + size < top || y - size > bottom) continue;
+      paintDefense(ctx, o.kind, x, y, size, t.s);
     }
+    if (this.preview && game.phase === 'plan') {
+      const {
+        point: [x, y],
+        kind,
+        valid,
+      } = this.preview;
+      const nominal = TYPES[kind].range;
+      const color = valid ? '#71e7d8' : '#fa7878';
+      if (nominal)
+        rangeCircle(ctx, x, y, game.ground ? (nominal * 6) / metres : nominal, color, t.s);
+      ctx.globalAlpha = 0.6;
+      paintDefense(ctx, kind, x, y, kind === 'wall' && game.ground ? 4.8 / metres : iconSize, t.s);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2 / t.s;
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(iconSize / 2, 5 / t.s), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (this.settings.effects) this.effects.draw(ctx, performance.now(), t.s);
     if (this.debug) {
       ctx.strokeStyle = '#bceacc99';
       ctx.lineWidth = 1 / t.s;
