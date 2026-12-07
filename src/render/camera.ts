@@ -10,6 +10,13 @@ export class Camera {
   scale(mult: number) {
     this.zoom = Math.max(0.6, Math.min(8, this.zoom * mult));
   }
+  scaleAt(mult: number, xFromCenter: number, yFromCenter: number) {
+    const old = this.zoom;
+    this.scale(mult);
+    const ratio = this.zoom / old;
+    this.panX = xFromCenter + (this.panX - xFromCenter) * ratio;
+    this.panY = yFromCenter + (this.panY - yFromCenter) * ratio;
+  }
   transform(w: number, h: number, n: number) {
     const s = (Math.min(w, h) / n) * this.zoom;
     return { s, x: (w - n * s) / 2 + this.panX, y: (h - n * s) / 2 + this.panY, w, h };

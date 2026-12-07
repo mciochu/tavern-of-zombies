@@ -19,3 +19,7 @@ Canvas 2D używa sektorów i unieważnia kafelki po lokalnych edycjach terenu. S
 Mechaniki nadal używają rastrowych pozycji w logice ruchu i kontaktu. Płynność na ekranie zapewnia interpolacja. Narzędzia przecięcia i widoczności pracują na komórkach, a geometrię wektorową zachowujemy jako dane mapowe. Rejestr encji przechowuje dane w obiektach TypeScript. Obecne reguły AI są rozdzielone na cywilów i zombie, a parametry są współdzielone w konfiguracji.
 
 Sieciowy transport, asynchroniczna kolejka poleceń, fizyka wektorowa, sterowanie tłumem poza ruchem po polach, hierarchiczny pathfinding, pełny ECS, katalog PRNG/TERYT, WebGL i worker symulacji pozostają poza aktualną implementacją. Format snapshotu akceptuje v1, czyli pierwszą wersję zapisów. Wielkość interaktywnych scenariuszy jest ograniczona opcjami w HUD-zie. Wyniki headless opisano w [BENCHMARKS.md](BENCHMARKS.md).
+
+## Widok mapy
+
+Domyślna plansza to Janik 600 × 600 m. Geometria startowa pochodzi z OpenStreetMap (ODbL), dane z 6 grudnia 2026. Kafle OSM są pobierane dla widocznego fragmentu mapy. Przy braku kafli grę można prowadzić nad wektorową kopią geometrii. Widok taktyczny pokazuje raster używany przez symulację.

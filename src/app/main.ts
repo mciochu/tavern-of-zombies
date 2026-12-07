@@ -2,6 +2,7 @@ import { GameSession } from '../simulation/game.ts';
 import type { DefenseKind } from '../simulation/types.ts';
 import { TYPES } from '../scenario/config.ts';
 import { cloneWorld, demo } from '../world/grid.ts';
+import { startingMap } from '../maps/starting-map.ts';
 import { OverpassProvider } from '../maps/overpass.ts';
 import { FixedClock } from '../core/clock.ts';
 import { CanvasRenderer } from '../render/canvas.ts';
@@ -11,11 +12,16 @@ import { bindMapPanel } from '../ui/map-panel.ts';
 import { updateHud } from '../ui/hud.ts';
 import { debugOverlay } from '../ui/debug.ts';
 import { pl } from '../i18n/pl.ts';
-let source = demo(),
+let source = startingMap(),
   game: GameSession,
   selected: DefenseKind | 'erase' = 'guard',
   paused = false;
 const renderer = new CanvasRenderer(element('map', 'canvas'));
+const tactical = element('tactical', 'button');
+tactical.onclick = () => {
+  renderer.tactical = !renderer.tactical;
+  tactical.setAttribute('aria-pressed', String(renderer.tactical));
+};
 let clock: FixedClock;
 const debug = debugOverlay(renderer);
 let hudTick = -1;
@@ -35,6 +41,8 @@ function setSession(next: GameSession) {
   element('pause', 'button').textContent = pl.pause;
   byId('result').textContent = '';
   byId('maptitle').textContent = game.g.label;
+  tactical.hidden = !game.g.geography;
+  byId('map-attribution').hidden = !game.g.geography;
   updateHud(game);
 }
 function choose(k: DefenseKind | 'erase') {

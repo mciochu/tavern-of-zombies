@@ -40,7 +40,46 @@ try {
     const page = await browser.newPage({ viewport, hasTouch: viewport.width < 500 });
     const errors = [];
     page.on('pageerror', (err) => errors.push(err.message));
-    await page.goto(url + '?debug=1');
+    let mapTiles = 0;
+    let allowTiles;
+    const tileGate = new Promise((resolve) => {
+      allowTiles = resolve;
+    });
+    if (!process.env.SMOKE_URL) {
+      await page.route('https://tile.openstreetmap.org/**', async (route) => {
+        mapTiles++;
+        await tileGate;
+        return route.fulfill({
+          contentType: 'image/svg+xml',
+          body: '<svg width="256" height="256" xmlns="http://www.w3.org/2000/svg"><rect width="256" height="256" fill="#cedcc2"/></svg>',
+        });
+      });
+    }
+    await page.goto(url + '?debug=1', { waitUntil: 'domcontentloaded' });
+    assert.match(await page.locator('#maptitle').textContent(), /Janik/);
+    assert.ok(await page.locator('#map-attribution').isVisible());
+    if (!process.env.SMOKE_URL) {
+      try {
+        await page.waitForFunction(
+          () => document.querySelector('#map').dataset.basemap === 'vector',
+        );
+      } finally {
+        allowTiles();
+      }
+      await page.waitForFunction(() => document.querySelector('#map').dataset.basemap === 'osm');
+      assert.ok(mapTiles > 0);
+    }
+    await page.locator('#tactical').click();
+    await page.waitForFunction(() => document.querySelector('#map').dataset.basemap === 'tactical');
+    await page.locator('#tactical').click();
+    if (!process.env.SMOKE_URL) {
+      await page.waitForFunction(() => document.querySelector('#map').dataset.basemap === 'osm');
+    }
+    await page.locator('canvas').click({
+      position: { x: Math.floor((await page.locator('canvas').boundingBox()).width / 2), y: 58 },
+    });
+    assert.equal(await page.locator('#budget').textContent(), '915');
+
     assert.equal(await page.locator('#civil').textContent(), '650');
     await page.locator('#save').click();
     await page.locator('#start').click();
@@ -95,6 +134,9 @@ try {
       assert.equal(requests, 2);
       console.log('Import mapy z fixture Overpass przez Web Worker OK');
     }
+    await page.locator('#demo').click();
+    await page.waitForFunction(() => document.querySelector('#map').dataset.basemap === 'demo');
+    assert.equal(await page.locator('#map-attribution').isVisible(), false);
     assert.deepEqual(errors, []);
     console.log(`Canvas, start, pauza, zapis i odczyt: ${viewport.width}×${viewport.height} OK`);
     await page.close();

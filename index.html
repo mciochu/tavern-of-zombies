@@ -33,7 +33,9 @@
           <option value="2.4">2,4 × 2,4 km</option></select
         ><button id="load" disabled>Generuj mapę</button
         ><button id="demo">Mapa demo (offline)</button>
-        <p id="status" role="status">Mapa fikcyjna. Wyszukaj miejscowość, aby pobrać dane OSM.</p>
+        <p id="status" role="status">
+          Mapa startowa to Janik. Wyszukaj miejscowość, aby zmienić teren.
+        </p>
         <h2>Scenariusz</h2>
         <label
           >Populacja<select id="population">
@@ -51,13 +53,6 @@
         >
         <button id="save">Zapisz grę</button>
         <button id="resume-save">Wczytaj grę</button>
-        <h2>Rozmieszczanie obrony</h2>
-        <div id="tools"></div>
-        <button id="erase">Usuń konstrukcję</button>
-        <p>
-          Wybierz obiekt, następnie kliknij pole. Schrony przyjmują cywilów. Barykady blokują ruch
-          obu stron.
-        </p>
       </aside>
       <section class="battle">
         <div class="stats">
@@ -77,10 +72,21 @@
               <span class="blue">■ obrona</span></small
             >
           </div>
+          <button id="tactical" class="map-mode" aria-pressed="false" hidden>
+            Widok taktyczny
+          </button>
           <div class="zoom">
             <button id="plus">+</button><button id="minus">−</button
             ><button id="fit">Dopasuj</button>
           </div>
+          <a
+            id="map-attribution"
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noopener"
+            hidden
+            >© OpenStreetMap contributors</a
+          >
         </div>
         <div class="controls">
           <button id="start" class="primary">Rozpocznij epidemię</button
@@ -91,6 +97,11 @@
             <option value="4">×4</option></select
           ><button id="reset">Restart</button><span id="result" role="status"></span>
         </div>
+        <section class="defense-bar" aria-labelledby="defense-title">
+          <h2 id="defense-title">Rozmieszczanie obrony</h2>
+          <div id="tools"></div>
+          <button id="erase">Usuń konstrukcję</button>
+        </section>
       </section>
     </main>
     <footer>

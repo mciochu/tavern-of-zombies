@@ -18,7 +18,7 @@ export interface World {
 export interface OsmElement {
   type: string;
   id?: number;
-  tags?: Record<string, string>;
+  tags?: Record<string, string | undefined>;
   geometry?: { lat: number; lon: number }[];
   lat?: number;
   lon?: number;
