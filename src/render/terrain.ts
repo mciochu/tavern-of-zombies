@@ -1,3 +1,4 @@
+import { terrainPatterns } from './world/textures.ts';
 import { operational, roadColor } from './styles/operational.ts';
 import { paintBuilding } from './world/buildings.ts';
 import { BUILDING_COLORS } from './building-colors.ts';
@@ -40,14 +41,19 @@ export function trace(ctx: CanvasRenderingContext2D, ring: Point[], closed: bool
   if (closed) ctx.closePath();
 }
 
-export function renderVectorMap(world: World, mode: MapStyle = 'paper') {
+export function renderVectorMap(
+  world: World,
+  mode: MapStyle = 'paper',
+  textures = true,
+  shadows = true,
+) {
   const canvas = document.createElement('canvas');
   const resolution = Math.min(2048, Math.max(1000, world.n * 12));
   canvas.width = canvas.height = resolution;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw Error('Canvas 2D niedostępny');
   ctx.scale(resolution / world.n, resolution / world.n);
-  paintVector(ctx, world, mode);
+  paintVector(ctx, world, mode, world.features, textures, shadows);
   return canvas;
 }
 
@@ -56,6 +62,8 @@ export function paintVector(
   world: World,
   mode: MapStyle,
   features: readonly Feature[] = world.features,
+  textures = true,
+  shadows = true,
 ) {
   ctx.save();
   const [a, b] = cellMetres(world);
@@ -65,6 +73,7 @@ export function paintVector(
     ctx.fillStyle = palette[Terrain.Ground];
     ctx.fillRect(0, 0, world.n, world.n);
   }
+  const patterns = mode === 'operational' && textures ? terrainPatterns(ctx, metres) : undefined;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   const roads: Feature[] = [],
@@ -79,7 +88,7 @@ export function paintVector(
   function paint(feature: Feature) {
     const type = feature.type;
     if (mode === 'operational' && type === Terrain.Building && feature.closed) {
-      paintBuilding(ctx, feature, metres, true);
+      paintBuilding(ctx, feature, metres, true, shadows);
       return;
     }
     const color =
@@ -98,6 +107,11 @@ export function paintVector(
     ctx.fillStyle = ctx.strokeStyle = color;
     if (feature.closed) {
       ctx.fill('evenodd');
+      const pattern = patterns?.get(type);
+      if (pattern) {
+        ctx.fillStyle = pattern;
+        ctx.fill('evenodd');
+      }
       if (type === Terrain.Building) {
         ctx.strokeStyle = mode === 'tactical' ? '#1a2129' : '#51443c';
         ctx.lineWidth = Math.max(0.06, 0.65 / metres);

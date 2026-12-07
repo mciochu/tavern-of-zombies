@@ -1,3 +1,5 @@
+import { emitVisual } from '../simulation/visual-events.ts';
+import { unitPosition } from '../world/surface.ts';
 import { BEHAVIOR } from '../scenario/config.ts';
 import { neighbors, pass } from '../world/grid.ts';
 import { bestDownhill } from '../navigation/flow.ts';
@@ -15,6 +17,7 @@ export function updateCivilian(
     u.kind = 'saved';
     buckets.changedKind(u, 'civil');
     s.saved++;
+    emitVisual(s, { kind: 'evacuation', to: unitPosition(s.g, u.i) });
     return;
   }
   const danger = buckets.hasKindNear(u.i, 'zombie');

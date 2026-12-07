@@ -56,12 +56,22 @@ try {
       });
     }
     await page.goto(url + '?debug=1', { waitUntil: 'domcontentloaded' });
+    await page.locator('#menu-resume').click();
     assert.match(await page.locator('#maptitle').textContent(), /Janik/);
     assert.ok(await page.locator('#map-attribution').isVisible());
     await page.waitForFunction(
       () => document.querySelector('#map').dataset.basemap === 'operational',
     );
     assert.equal(mapTiles, 0);
+    await page.locator('#heat-toggle').click();
+    assert.equal(await page.locator('#density-legend').isVisible(), true);
+    await page.locator('#heat-toggle').click();
+    await page.locator('#mini-toggle').click();
+    assert.equal(await page.locator('#minimap').isVisible(), false);
+    await page.locator('#mini-toggle').click();
+    assert.equal(await page.locator('#minimap').isVisible(), true);
+    await page.locator('#minimap').click({ position: { x: 10, y: 10 } });
+    await page.locator('#fit').click();
     await page.locator('#tactical').click();
     if (!process.env.SMOKE_URL) {
       try {
@@ -81,10 +91,10 @@ try {
       () => document.querySelector('#map').dataset.basemap === 'operational',
     );
     assert.equal(await page.locator('html').evaluate((el) => el.scrollHeight), viewport.height);
-    const bounds = await page.locator('canvas').boundingBox();
+    const bounds = await page.locator('#map').boundingBox();
     const side = Math.min(bounds.width, bounds.height);
     await page
-      .locator('canvas')
+      .locator('#map')
       .click({ position: { x: bounds.width / 2, y: (bounds.height - side) / 2 + side * 0.09 } });
     assert.equal(await page.locator('#budget').textContent(), '915');
 
@@ -107,7 +117,7 @@ try {
     await page.locator('#operations-close').click();
     await page.locator('#plus').click();
     await page.locator('#fit').click();
-    const canvas = await page.locator('canvas').boundingBox();
+    const canvas = await page.locator('#map').boundingBox();
     assert.ok(canvas && canvas.width > 0 && canvas.height > 0);
     assert.equal(await page.locator('html').evaluate((html) => html.scrollWidth), viewport.width);
     if (viewport.width === 1440 && !process.env.SMOKE_URL) {

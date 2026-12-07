@@ -16,3 +16,24 @@ Uruchomienie pomiaru: node benchmarks/render.mjs (opcjonalnie SMOKE_URL wskazuje
 ## Dalsze etapy
 
 Pełne wielokątowe strefy bezpieczeństwa, pojazdy i rozbudowana fizyka fortyfikacji wymagają osobnych mechanik. Obecny schron jest punktem ewakuacji, nie zabezpieczonym poligonem. Bramy nadal nie mają pełnej logiki otwierania. Efekty obejmują ostrzał i infekcję na mapie wektorowej. Panel operacji zastępuje stały formularz; osobny ekran menu, minimapa, heatmapa, dodatkowe ustawienia jakości i WebGL nie zostały jeszcze wdrożone. Nie kopiujemy zasobów gry referencyjnej.
+
+## 0.4.0 — druga faza oprawy
+
+- Tekstury lasów, pól, trawy i wody są dekoracyjne, powtarzalne, przycięte do geometrii i nie mają kolizji.
+- Detale dachów pozostają estymacją artystyczną; nie reprezentują danych o rzeczywistym dachu.
+- Minimapa używa tej samej geometrii i współrzędnych. Kliknięcie centruje kamerę, strzałki przesuwają, Enter/Home dopasowuje widok. Pozycje jednostek są odświeżane z częstotliwością około 4 Hz.
+- Opcjonalna warstwa zagęszczenia pokazuje liczbę zombie w 64 × 64 sektorach, w skali logarytmicznej. Nie jest modelem prawdopodobieństwa infekcji.
+- Menu główne wstrzymuje symulację podczas otwarcia; ustawienia i wczytywanie używają istniejących paneli. Ustawienia grafiki migrują z 0.3 i nie są elementem snapshotu.
+- Efekty ewakuacji, infekcji, ostrzału i zniszczenia są powiązane z rzeczywistymi zdarzeniami symulacji. Pula ograniczona do 400 efektów.
+- Schron pokazuje rzeczywisty promień wejścia 2,4 m na mapach wektorowych. To nie jest pełna wielokątowa strefa bezpieczeństwa. Uszkodzone barykady mają pasek zdrowia.
+
+### Pomiary 0.4
+
+Ten sam benchmark Chromium headless, Janik, 1366 × 768, pięć próbek. Domyślne nowe tekstury i minimapa aktywne, warstwa zagęszczenia wyłączona.
+
+| Populacja |  FPS | TPS | Canvas + minimapa |
+| --------- | ---: | --: | ----------------: |
+| 650       |   60 |   8 |           0,80 ms |
+| 5000      | 42,4 |   8 |           2,16 ms |
+
+Pomiary krótkie, orientacyjne. Nie stanowią gwarancji wydajności dla innych urządzeń lub map. Sprawdzono ponownie pięć rozdzielczości bez przewijania całej strony. Wciąż brakuje wielokątowych stref bezpieczeństwa, otwieranych bram, pełnych modeli pojazdów i niezależnego backendu WebGL. Canvas pozostaje rendererem produkcyjnym.

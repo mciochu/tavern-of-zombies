@@ -1,3 +1,5 @@
+import { defaults } from './styles/settings.ts';
+import { DensityOverlay } from './overlays/density.ts';
 import { TYPES } from '../scenario/config.ts';
 import { Chunks } from '../world/chunks.ts';
 import type { Chunk } from '../world/chunks.ts';
@@ -42,7 +44,9 @@ export class CanvasRenderer implements Renderer {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly tiles = new TileLayer();
   readonly effects = new Effects();
-  settings = { ranges: false, effects: true, quality: true };
+  settings = { ...defaults };
+  private density = new DensityOverlay();
+  private styleKey = '';
   mapMode: 'operational' | 'cartographic' | 'tactical' = 'operational';
   preview?: { point: Point; kind: DefenseKind; valid: boolean };
   hover?: Point;
@@ -104,6 +108,11 @@ export class CanvasRenderer implements Renderer {
 
   draw(game: State, alpha = 1) {
     this.prepare(game);
+    const styleKey = String(this.settings.textures) + String(this.settings.shadows);
+    if (styleKey !== this.styleKey) {
+      this.styleKey = styleKey;
+      this.operationalMap = undefined;
+    }
     const r = this.canvas.getBoundingClientRect();
     const t = this.camera.transform(r.width, r.height, game.g.n);
     if (t.s <= 0) return;
@@ -177,9 +186,22 @@ export class CanvasRenderer implements Renderer {
         }
       }
     } else if (geo && this.mapMode === 'operational') {
-      if (details) paintVector(ctx, game.g, 'operational', details);
+      if (details)
+        paintVector(
+          ctx,
+          game.g,
+          'operational',
+          details,
+          this.settings.textures,
+          this.settings.shadows,
+        );
       else {
-        this.operationalMap ??= renderVectorMap(game.g, 'operational');
+        this.operationalMap ??= renderVectorMap(
+          game.g,
+          'operational',
+          this.settings.textures,
+          this.settings.shadows,
+        );
         ctx.imageSmoothingEnabled = true;
         ctx.drawImage(this.operationalMap, 0, 0, n, n);
       }
@@ -215,6 +237,7 @@ export class CanvasRenderer implements Renderer {
             ? 'osm'
             : 'vector';
     if (this.canvas.dataset.basemap !== base) this.canvas.dataset.basemap = base;
+    if (this.settings.heatmap) this.density.draw(ctx, game);
     const selected = this.selectedBuilding;
     if (selected) {
       ctx.beginPath();
@@ -247,7 +270,17 @@ export class CanvasRenderer implements Renderer {
           if (u.kind !== kind) continue;
           const [x, y] = interpolated(game, u, alpha);
           if (x + 1 < left || x - 1 > right || y + 1 < top || y - 1 > bottom) continue;
-          paintUnit(ctx, u, x, y, t.s, metres, this.settings.quality);
+          paintUnit(
+            ctx,
+            u,
+            x,
+            y,
+            t.s,
+            metres,
+            this.settings.quality,
+            this.settings.contrast,
+            this.settings.shadows,
+          );
         }
     }
     for (const o of game.objects) {
@@ -255,6 +288,24 @@ export class CanvasRenderer implements Renderer {
       const size = o.kind === 'wall' && o.point ? 4.8 / metres : iconSize;
       if (x + size < left || x - size > right || y + size < top || y - size > bottom) continue;
       paintDefense(ctx, o.kind, x, y, size, t.s);
+      if (o.kind === 'wall' && o.hp < (TYPES.wall.hp ?? 35) && size * t.s >= 5) {
+        ctx.fillStyle = '#1b211e';
+        ctx.fillRect(x - size / 2, y - size / 2 - 3 / t.s, size, 2 / t.s);
+        ctx.fillStyle = '#e9b86c';
+        ctx.fillRect(
+          x - size / 2,
+          y - size / 2 - 3 / t.s,
+          size * Math.max(0, o.hp / (TYPES.wall.hp ?? 35)),
+          2 / t.s,
+        );
+      }
+      if (o.kind === 'safe' && game.ground) {
+        ctx.strokeStyle = '#66ebc6aa';
+        ctx.lineWidth = 1 / t.s;
+        ctx.beginPath();
+        ctx.arc(x, y, 2.4 / metres, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
     if (this.preview && game.phase === 'plan') {
       const {

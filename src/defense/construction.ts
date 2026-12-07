@@ -1,3 +1,4 @@
+import { emitVisual } from '../simulation/visual-events.ts';
 import { pass, neighbors } from '../world/grid.ts';
 import { defensePosition } from '../world/surface.ts';
 import type { Point } from '../world/types.ts';
@@ -101,6 +102,7 @@ export function removeSurface(s: State, point: Point, player: number) {
 export function destroyWall(s: State, wall: Defense) {
   const i = s.objects.indexOf(wall);
   if (i < 0) return;
+  if (s.phase === 'run') emitVisual(s, { kind: 'destruction', to: defensePosition(s.g, wall) });
   s.objects.splice(i, 1);
   if (!wall.point) s.g.cells[wall.i] = wall.base;
   s.ground?.updateWalls(s.objects);

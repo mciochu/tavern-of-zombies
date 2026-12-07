@@ -12,7 +12,8 @@
         <small>TAWERNA / DOWÓDZTWO KRYZYSOWE</small>
         <h1>TAVERN OF ZOMBIES</h1>
       </div>
-      <span id="phase">PRZYGOTOWANIE</span
+      <button id="main-menu-toggle" aria-label="Menu główne">Menu</button
+      ><span id="phase">PRZYGOTOWANIE</span
       ><button id="operations-toggle" aria-expanded="false" aria-controls="operations-panel">
         ☰ Operacje
       </button>
@@ -64,10 +65,29 @@
         >
         <button id="save">Zapisz grę</button>
         <button id="resume-save">Wczytaj grę</button>
-        <h2>Grafika</h2>
+        <h2 id="graphics-heading">Grafika</h2>
         <label><input id="setting-ranges" type="checkbox" /> Wszystkie zasięgi</label
         ><label><input id="setting-effects" type="checkbox" /> Efekty walki</label
         ><label><input id="setting-quality" type="checkbox" /> Detale jednostek</label>
+        <label><input id="setting-textures" type="checkbox" /> Tekstury terenu</label>
+        <label><input id="setting-shadows" type="checkbox" /> Cienie</label>
+        <label><input id="setting-minimap" type="checkbox" /> Minimapa</label>
+        <label><input id="setting-heatmap" type="checkbox" /> Mapa zagęszczenia zombie</label>
+        <label><input id="setting-contrast" type="checkbox" /> Pomarańczowe zombie</label>
+        <label
+          >Limit FPS<select id="setting-fps">
+            <option value="30">30</option>
+            <option value="60">60</option>
+            <option value="120">120</option>
+          </select></label
+        >
+        <label
+          >Skala HUD<select id="setting-scale">
+            <option value="0.9">90%</option>
+            <option value="1">100%</option>
+            <option value="1.15">115%</option>
+          </select></label
+        >
       </aside>
       <section class="battle">
         <div class="stats">
@@ -92,6 +112,20 @@
             </div>
           </div>
           <button id="tactical" class="map-mode" aria-pressed="false" hidden>Operacyjna</button>
+          <div class="map-tools">
+            <button id="heat-toggle" aria-pressed="false" title="Zagęszczenie zombie">
+              Infekcja</button
+            ><button id="mini-toggle" aria-pressed="true">Minimapa</button>
+          </div>
+          <div id="minimap-panel">
+            <canvas
+              id="minimap"
+              tabindex="0"
+              aria-label="Minimapa: kliknij aby przesunąć kamerę"
+            ></canvas
+            ><small>MINIMAPA · N ↑</small>
+          </div>
+          <small id="density-legend" hidden>Zombie / sektor · zielony → czerwony (log.)</small>
           <div class="zoom">
             <button id="plus">+</button><button id="minus">−</button
             ><button id="fit">Dopasuj</button>
@@ -128,6 +162,22 @@
       Symulacja fikcyjna; populacja jest parametrem gry, nie rzeczywistą liczbą mieszkańców.
       Przeciągnij mapę, przewijaj aby przybliżyć.
     </footer>
+    <dialog id="main-menu" aria-labelledby="menu-title">
+      <div class="menu-kicker">TAWERNA / DOWÓDZTWO KRYZYSOWE</div>
+      <h2 id="menu-title">TAVERN OF ZOMBIES</h2>
+      <p>Polska · symulator epidemii</p>
+      <div class="menu-actions">
+        <button id="menu-resume" class="primary">Powrót do operacji</button
+        ><button id="menu-newGame">Nowa operacja / wybór miejscowości</button
+        ><button id="menu-load">Wczytaj zapisaną grę</button
+        ><button id="menu-settings">Ustawienia grafiki</button
+        ><button id="menu-about">O grze</button>
+      </div>
+      <p id="menu-info" hidden>
+        Fikcyjna symulacja na rzeczywistej geometrii Polski. Dane © OpenStreetMap contributors,
+        ODbL. Własny kod i oprawa.
+      </p>
+    </dialog>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>

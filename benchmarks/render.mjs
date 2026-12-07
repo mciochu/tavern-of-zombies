@@ -19,6 +19,7 @@ try {
     // Isolate map geometry rendering from public tiles and networking.
     await page.route('https://tile.openstreetmap.org/**', (route) => route.abort());
     await page.goto(url + '?debug=1');
+    if (await page.locator('#menu-resume').count()) await page.locator('#menu-resume').click();
     const operations = page.locator('#operations-toggle');
     if (await operations.count()) await operations.click();
     await page.locator('#population').selectOption(String(population));

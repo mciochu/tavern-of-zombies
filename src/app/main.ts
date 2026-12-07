@@ -1,3 +1,5 @@
+import { Minimap } from '../render/overlays/minimap.ts';
+import { bindMainMenu } from '../ui/main-menu.ts';
 import { bindOperations, bindVisualSettings, visualSettings } from '../ui/operations.ts';
 import { toolIcon } from '../ui/icons.ts';
 import { canPlaceSurface } from '../defense/construction.ts';
@@ -44,7 +46,45 @@ const terrainNames = {
 const tactical = element('tactical', 'button'),
   operations = bindOperations();
 renderer.settings = visualSettings();
-bindVisualSettings(renderer.settings);
+const minimap = new Minimap(
+  element('minimap', 'canvas'),
+  renderer.camera,
+  renderer.canvas,
+  () => game,
+);
+function applyGraphics() {
+  const s = renderer.settings;
+  byId('minimap-panel').hidden = !s.minimap;
+  minimap.canvas.hidden = !s.minimap;
+  byId('density-legend').hidden = !s.heatmap;
+  byId('heat-toggle').setAttribute('aria-pressed', String(s.heatmap));
+  byId('mini-toggle').setAttribute('aria-pressed', String(s.minimap));
+  document.documentElement.style.setProperty('--hud-scale', String(s.scale));
+  document.body.classList.toggle('alt-infection', s.contrast);
+}
+bindVisualSettings(renderer.settings, applyGraphics);
+for (const [id, key] of [
+  ['heat-toggle', 'heatmap'],
+  ['mini-toggle', 'minimap'],
+] as const) {
+  element(id, 'button').onclick = () => element('setting-' + key, 'input').click();
+}
+const menu = bindMainMenu({
+  newGame: () => {
+    operations.show(true);
+    element('name', 'input').focus();
+  },
+  resume: () => {},
+  load: () => {
+    operations.show(true);
+    element('resume-save', 'button').click();
+  },
+  settings: () => {
+    operations.show(true);
+    byId('graphics-heading').scrollIntoView({ block: 'start' });
+  },
+});
+
 const statusMirror = new MutationObserver(() => {
   byId('live-status').textContent = byId('status').textContent;
 });
@@ -84,6 +124,7 @@ function setSession(next: GameSession) {
   game = next;
   renderer.effects.clear();
   renderer.preview = undefined;
+  renderer.hover = undefined;
   game.onVisual = (e) => {
     if (renderer.settings.effects) renderer.effects.add(e, performance.now());
   };
@@ -242,20 +283,25 @@ resumeSave.onclick = async () => {
     saveBusy(false);
   }
 };
+let lastRender = -Infinity;
 function frame(now: number) {
   clock.advance(
     now,
     Number(element('speed', 'select').value),
-    !paused && game.phase === 'run',
+    !paused && !menu.isOpen() && game.phase === 'run',
     () => game.step(),
   );
   if (hudTick !== game.tick) {
     updateHud(game);
     hudTick = game.tick;
   }
-  const renderStarted = debug ? performance.now() : 0;
-  renderer.draw(game, paused || game.phase !== 'run' ? 1 : clock.alpha);
-  debug?.(now, game, clock, performance.now() - renderStarted);
+  if (now - lastRender + 1 >= 1000 / renderer.settings.fps) {
+    lastRender = now;
+    const renderStarted = debug ? performance.now() : 0;
+    renderer.draw(game, paused || menu.isOpen() || game.phase !== 'run' ? 1 : clock.alpha);
+    minimap.draw(game, renderer.camera, renderer.canvas, now);
+    debug?.(now, game, clock, performance.now() - renderStarted);
+  }
   requestAnimationFrame(frame);
 }
 element('inspect', 'button').onclick = () => choose('inspect');
@@ -266,6 +312,7 @@ renderer.canvas.oncontextmenu = (e) => {
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName))
     return;
+  if (menu.isOpen()) return;
   const key = e.key.toLowerCase();
   if (key === 'escape') {
     choose('inspect');
@@ -280,4 +327,5 @@ window.addEventListener('keydown', (e) => {
   if (key === 'd') renderer.camera.panX -= 45;
 });
 reset();
+menu.open();
 requestAnimationFrame(frame);

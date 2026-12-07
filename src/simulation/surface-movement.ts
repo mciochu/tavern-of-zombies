@@ -51,6 +51,7 @@ export class SurfaceMovement {
           unit.kind = 'saved';
           buckets.changedKind(unit, 'civil');
           s.saved++;
+          emitVisual(s, { kind: 'evacuation', to: [...from] });
           continue;
         }
         const threat = this.closest(buckets, from, 14 / metres, 'zombie');

@@ -13,17 +13,13 @@ export function paintUnit(
   scale: number,
   metres: number,
   quality: boolean,
+  contrast = false,
+  shadows = true,
 ) {
   const px = Math.max(1.45, Math.min(8, (scale * 0.65) / metres)),
     r = px / scale / 2;
-  ctx.fillStyle =
-    u.kind === 'zombie'
-      ? u.id % 3 === 0
-        ? '#a1ce49'
-        : '#b4e864'
-      : u.panic
-        ? '#ffdab0'
-        : '#f1efe3';
+  const zombieColor = contrast ? '#ff8b38' : u.id % 3 === 0 ? '#a1ce49' : '#b4e864';
+  ctx.fillStyle = u.kind === 'zombie' ? zombieColor : u.panic ? '#ffdab0' : '#f1efe3';
   if (px < 4 || !quality) {
     ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
     return;
@@ -31,11 +27,13 @@ export function paintUnit(
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(u.motion?.heading ?? 0);
-  ctx.fillStyle = '#17211e99';
-  ctx.beginPath();
-  ctx.ellipse(0, r * 0.3, r * 1.35, r * 0.85, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = u.kind === 'zombie' ? '#b4e864' : '#f1efe3';
+  if (shadows) {
+    ctx.fillStyle = '#17211e99';
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.3, r * 1.35, r * 0.85, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = u.kind === 'zombie' ? zombieColor : '#f1efe3';
   ctx.beginPath();
   ctx.ellipse(0, 0, r * 1.1, r * 0.65, 0, 0, Math.PI * 2);
   ctx.fill();

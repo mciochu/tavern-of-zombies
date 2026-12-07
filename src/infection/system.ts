@@ -1,3 +1,5 @@
+import { emitVisual } from '../simulation/visual-events.ts';
+import { unitPosition } from '../world/surface.ts';
 import { BEHAVIOR } from '../scenario/config.ts';
 import { neighbors, pass } from '../world/grid.ts';
 import { bestDownhill } from '../navigation/flow.ts';
@@ -14,6 +16,7 @@ export function updateZombie(s: State, u: Unit, buckets: SpatialIndex, field: In
   buckets.forEachCivilianNear(u.i, (v) => {
     if (s.random() < BEHAVIOR.zombie.infectionChance * s.scenario.difficulty) {
       infect(v);
+      emitVisual(s, { kind: 'infection', to: unitPosition(s.g, v.i) });
       buckets.changedKind(v, 'civil');
     }
   });
