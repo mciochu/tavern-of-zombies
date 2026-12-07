@@ -2,6 +2,10 @@ import { pass, neighbors } from '../world/grid.ts';
 import { Terrain } from '../world/types.ts';
 import { TYPES } from '../scenario/config.ts';
 import type { DefenseKind, State, Unit } from '../simulation/types.ts';
+function recordEdit(state: State, cell: number) {
+  state.terrainRevision++;
+  state.terrainEdits?.set(cell, state.terrainRevision);
+}
 export function place(s: State, kind: DefenseKind, i: number): boolean {
   const t = TYPES[kind];
   if (
@@ -16,13 +20,13 @@ export function place(s: State, kind: DefenseKind, i: number): boolean {
   if (kind === 'wall' && s.units.some((u) => u.i === i)) {
     const target = neighbors(s.g, i).find((j) => pass(s.g, j));
     if (target === undefined) return false;
-    for (const u of s.units) if (u.i === i) u.i = target;
+    for (const u of s.units) if (u.i === i) u.i = u.previous = target;
   }
   s.budget -= t.cost;
   s.objects.push({ kind, i, hp: t.hp ?? 0, base: s.g.cells[i] });
   if (kind === 'wall') {
     s.g.cells[i] = Terrain.Wall;
-    s.terrainRevision++;
+    recordEdit(s, i);
   }
   return true;
 }
@@ -33,7 +37,7 @@ export function remove(s: State, i: number): boolean {
   const [o] = s.objects.splice(k, 1);
   if (o.kind === 'wall') {
     s.g.cells[i] = o.base;
-    s.terrainRevision++;
+    recordEdit(s, i);
   }
   s.budget += TYPES[o.kind].cost;
   return true;
@@ -45,6 +49,6 @@ export function attackWall(s: State, u: Unit, field: Int32Array) {
   if (o && --o.hp <= 0) {
     s.g.cells[o.i] = o.base;
     s.objects.splice(s.objects.indexOf(o), 1);
-    s.terrainRevision++;
+    recordEdit(s, o.i);
   }
 }

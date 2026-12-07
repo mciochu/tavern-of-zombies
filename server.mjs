@@ -2,7 +2,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-const root = fileURLToPath(new URL('./dist/', import.meta.url));
+const root = process.env.TAVERN_STATIC_ROOT ?? fileURLToPath(new URL('./dist/', import.meta.url));
 const files = new Map([
   ['/index.html', 'text/html; charset=utf-8'],
   ['/style.css', 'text/css; charset=utf-8'],
@@ -13,7 +13,7 @@ const port = Number(process.env.PORT ?? 4173),
 await readFile(path.join(root, 'index.html')).catch(() => {
   throw Error('Brak dist: najpierw npm run build');
 });
-http
+const server = http
   .createServer(async (req, res) => {
     try {
       if (!['GET', 'HEAD'].includes(req.method)) {
@@ -40,4 +40,8 @@ http
       res.end('Error');
     }
   })
-  .listen(port, host, () => console.log('Tavern of Zombies: http://' + host + ':' + port));
+  .listen(port, host, () => {
+    const address = server.address();
+    if (address && typeof address !== 'string')
+      console.log('Tavern of Zombies: http://' + host + ':' + address.port);
+  });

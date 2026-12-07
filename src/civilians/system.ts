@@ -1,5 +1,6 @@
+import { BEHAVIOR } from '../scenario/config.ts';
 import { neighbors, pass } from '../world/grid.ts';
-import { downhill } from '../navigation/flow.ts';
+import { bestDownhill } from '../navigation/flow.ts';
 import { pick } from '../core/random.ts';
 import type { SpatialIndex } from '../entities/spatial-index.ts';
 import type { State, Unit } from '../simulation/types.ts';
@@ -12,14 +13,15 @@ export function updateCivilian(
 ) {
   if (shelters.has(u.i)) {
     u.kind = 'saved';
+    buckets.changedKind(u, 'civil');
     s.saved++;
     return;
   }
-  const danger = buckets.around(u.i).some((v) => v.kind === 'zombie');
-  u.panic = danger ? 6 : Math.max(0, u.panic - 1);
+  const danger = buckets.hasKindNear(u.i, 'zombie');
+  u.panic = danger ? BEHAVIOR.civilian.panicTicks : Math.max(0, u.panic - 1);
   const ns = neighbors(s.g, u.i).filter((i) => pass(s.g, i));
   if (!ns.length) return;
-  const good = downhill(u.i, ns, field);
-  const safe = u.panic ? ns.filter((i) => !buckets.around(i).some((v) => v.kind === 'zombie')) : [];
-  buckets.move(u, safe.length ? pick(safe, s.random) : (good[0] ?? pick(ns, s.random)));
+  const good = bestDownhill(u.i, ns, field);
+  const safe = u.panic ? ns.filter((i) => !buckets.hasKindNear(i, 'zombie')) : [];
+  buckets.move(u, safe.length ? pick(safe, s.random) : (good ?? pick(ns, s.random)));
 }

@@ -26,6 +26,7 @@ export function combat(s: State, buckets: SpatialIndex) {
       target.hp -= t.damage;
       if (target.hp <= 0) {
         target.kind = 'dead';
+        buckets.changedKind(target, 'zombie');
         s.dead++;
       }
     }

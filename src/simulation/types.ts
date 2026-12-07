@@ -5,12 +5,15 @@ export type Outcome = 'contained' | 'timeout' | 'lost';
 export type UnitKind = 'civil' | 'zombie' | 'dead' | 'saved';
 export type DefenseKind = 'wall' | 'gate' | 'guard' | 'heavy' | 'safe';
 export interface Unit {
+  id: number;
+  previous: number;
   i: number;
   kind: UnitKind;
   hp: number;
   panic: number;
 }
 export interface Defense {
+  owner?: number;
   kind: DefenseKind;
   i: number;
   hp: number;
@@ -29,6 +32,7 @@ export interface Scenario {
   difficulty: number;
   budget: number;
   maxTicks: number;
+  tickMs: number;
 }
 export interface Counts {
   civil: number;
@@ -49,4 +53,5 @@ export interface State {
   dead: number;
   outcome?: Outcome;
   terrainRevision: number;
+  terrainEdits?: Map<number, number>;
 }

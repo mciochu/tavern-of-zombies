@@ -1,0 +1,52 @@
+import type { DefenseKind } from './types.ts';
+import { TYPES } from '../scenario/config.ts';
+
+type CommandPayload =
+  | { type: 'place'; kind: DefenseKind; i: number }
+  | { type: 'remove'; i: number }
+  | { type: 'start' };
+
+export const LOCAL_PLAYER = 1;
+export type Command = CommandPayload & { player: number };
+export type CommandEntry = { tick: number; sequence: number; command: Command };
+export type GameEvent =
+  | { type: 'command'; entry: CommandEntry }
+  | { type: 'finished'; tick: number; outcome: 'contained' | 'lost' | 'timeout' };
+
+export function isCommand(input: unknown): input is Command {
+  if (typeof input !== 'object' || input === null) return false;
+  const properties = input as Record<string, unknown>;
+  if (!Number.isSafeInteger(properties.player) || Number(properties.player) < 1) return false;
+  if (properties.type === 'start') return true;
+  if (!Number.isSafeInteger(properties.i) || Number(properties.i) < 0) return false;
+  return (
+    properties.type === 'remove' ||
+    (properties.type === 'place' &&
+      typeof properties.kind === 'string' &&
+      Object.hasOwn(TYPES, properties.kind))
+  );
+}
+
+export class Events {
+  private readonly listeners = new Set<(event: GameEvent) => void>();
+  onError?: (error: unknown) => void;
+
+  subscribe(listener: (event: GameEvent) => void) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  publish(event: GameEvent) {
+    for (const listener of [...this.listeners]) {
+      try {
+        listener(structuredClone(event));
+      } catch (error) {
+        this.onError?.(error);
+      }
+    }
+  }
+
+  clear() {
+    this.listeners.clear();
+  }
+}

@@ -1,7 +1,7 @@
-import { Game } from '../simulation/game.ts';
+import { GameSession } from '../simulation/game.ts';
 import type { DefenseKind } from '../simulation/types.ts';
 import { TYPES } from '../scenario/config.ts';
-import { demo } from '../world/grid.ts';
+import { cloneWorld, demo } from '../world/grid.ts';
 import { OverpassProvider } from '../maps/overpass.ts';
 import { FixedClock } from '../core/clock.ts';
 import { CanvasRenderer } from '../render/canvas.ts';
@@ -9,20 +9,29 @@ import { byId, element } from '../ui/dom.ts';
 import { bindCanvas } from '../ui/input.ts';
 import { bindMapPanel } from '../ui/map-panel.ts';
 import { updateHud } from '../ui/hud.ts';
+import { debugOverlay } from '../ui/debug.ts';
 import { pl } from '../i18n/pl.ts';
 let source = demo(),
-  game: Game,
+  game: GameSession,
   selected: DefenseKind | 'erase' = 'guard',
   paused = false;
-const renderer = new CanvasRenderer(element('map', 'canvas')),
-  clock = new FixedClock();
+const renderer = new CanvasRenderer(element('map', 'canvas'));
+let clock: FixedClock;
+const debug = debugOverlay(renderer);
+let hudTick = -1;
 function reset() {
-  game = new Game(source, {
+  const next = new GameSession(source, {
     population: Number(element('population', 'select').value),
     difficulty: Number(element('difficulty', 'select').value),
   });
+  setSession(next);
+}
+function setSession(next: GameSession) {
+  game?.close();
+  game = next;
+  hudTick = -1;
   paused = false;
-  clock.reset();
+  clock = new FixedClock(game.scenario.tickMs);
   element('pause', 'button').textContent = pl.pause;
   byId('result').textContent = '';
   byId('maptitle').textContent = game.g.label;
@@ -86,6 +95,44 @@ bindMapPanel(
     byId('status').textContent = pl.demo;
   },
 );
+const saveKey = 'tavern-of-zombies:save';
+element('save', 'button').onclick = () => {
+  try {
+    localStorage.setItem(saveKey, JSON.stringify(game.snapshot()));
+    byId('status').textContent = 'Zapisano rozgrywkę w tej przeglądarce.';
+  } catch {
+    byId('status').textContent = 'Zapis rozgrywki się nie powiódł.';
+  }
+};
+element('resume-save', 'button').onclick = () => {
+  try {
+    const data = localStorage.getItem(saveKey);
+    if (!data) {
+      byId('status').textContent = 'Brak zapisanej rozgrywki.';
+      return;
+    }
+    const next = GameSession.load(JSON.parse(data));
+    source = cloneWorld(next.g);
+    for (const object of next.objects) {
+      if (object.kind === 'wall') source.cells[object.i] = object.base;
+    }
+    for (const [id, value] of [
+      ['population', next.scenario.population],
+      ['difficulty', next.scenario.difficulty],
+    ] as const) {
+      const select = element(id, 'select');
+      const text = String(value);
+      if (![...select.options].some((option) => Number(option.value) === value))
+        select.add(new Option(text, text));
+      select.value = [...select.options].find((option) => Number(option.value) === value)!.value;
+    }
+    renderer.camera.fit();
+    setSession(next);
+    byId('status').textContent = 'Wczytano rozgrywkę.';
+  } catch {
+    byId('status').textContent = 'Nie udało się wczytać rozgrywki.';
+  }
+};
 function frame(now: number) {
   clock.advance(
     now,
@@ -93,8 +140,13 @@ function frame(now: number) {
     !paused && game.phase === 'run',
     () => game.step(),
   );
-  updateHud(game);
-  renderer.draw(game);
+  if (hudTick !== game.tick) {
+    updateHud(game);
+    hudTick = game.tick;
+  }
+  const renderStarted = debug ? performance.now() : 0;
+  renderer.draw(game, paused || game.phase !== 'run' ? 1 : clock.alpha);
+  debug?.(now, game, clock, performance.now() - renderStarted);
   requestAnimationFrame(frame);
 }
 reset();

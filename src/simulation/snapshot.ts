@@ -1,0 +1,125 @@
+import { isCommand } from './commands.ts';
+import { scenario, TYPES } from '../scenario/config.ts';
+import { Terrain } from '../world/types.ts';
+import type { World } from '../world/types.ts';
+import type { CommandEntry } from './commands.ts';
+import type { State } from './types.ts';
+
+export interface Snapshot
+  extends Pick<
+    State,
+    | 'scenario'
+    | 'budget'
+    | 'phase'
+    | 'tick'
+    | 'units'
+    | 'objects'
+    | 'saved'
+    | 'dead'
+    | 'outcome'
+    | 'terrainRevision'
+  > {
+  version: 1;
+  world: Omit<World, 'cells'> & { cells: number[] };
+  rng: number;
+  nextId: number;
+  history: CommandEntry[];
+  navigation?: { civilians: number[]; shelters: number[]; revision: number };
+}
+
+function integer(value: unknown, min = 0, max = Number.MAX_SAFE_INTEGER): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max;
+}
+function assert(ok: unknown): asserts ok {
+  if (!ok) throw new Error('Nieprawidłowy zapis rozgrywki');
+}
+export function decodeSnapshot(input: unknown): Snapshot {
+  assert(input && typeof input === 'object');
+  const s = input as Snapshot;
+  assert(s.version === 1 && s.world && s.scenario && typeof s.scenario === 'object');
+  const config = scenario(s.scenario);
+  const w = s.world;
+  assert(integer(w.n, 1, 1000) && typeof w.label === 'string' && typeof w.real === 'boolean');
+  const maxCell = w.n * w.n - 1;
+  const cell = (i: unknown) => integer(i, 0, maxCell);
+  const terrain = (i: unknown) => integer(i, 0, Terrain.Wall);
+  assert(Array.isArray(w.cells) && w.cells.length === maxCell + 1 && w.cells.every(terrain));
+  assert(
+    Array.isArray(w.features) &&
+      w.features.every(
+        (feature) =>
+          feature &&
+          terrain(feature.type) &&
+          typeof feature.closed === 'boolean' &&
+          Array.isArray(feature.pts) &&
+          feature.pts.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)),
+      ),
+  );
+  if (w.geography) {
+    const b = w.geography.bounds;
+    assert(
+      Array.isArray(b) && b.length === 4 && b.every(Number.isFinite) && b[0] < b[2] && b[1] < b[3],
+    );
+  }
+  assert(s.phase === 'plan' || s.phase === 'run' || s.phase === 'end');
+  assert(
+    s.phase === 'end'
+      ? ['contained', 'lost', 'timeout'].includes(s.outcome ?? '')
+      : s.outcome === undefined,
+  );
+  assert(integer(s.tick, 0, config.maxTicks) && integer(s.rng, 0, 0xffffffff));
+  assert(integer(s.budget) && integer(s.saved) && integer(s.dead) && integer(s.terrainRevision));
+  assert((s.phase !== 'plan' || s.tick === 0) && integer(s.nextId, 1));
+  assert(Array.isArray(s.units) && s.units.length + s.saved + s.dead === config.population);
+  let previousId = 0;
+  for (const u of s.units) {
+    assert(u && integer(u.id, previousId + 1, s.nextId - 1) && cell(u.i) && cell(u.previous));
+    assert(
+      w.cells[u.i] !== Terrain.Wall &&
+        w.cells[u.i] !== Terrain.Water &&
+        w.cells[u.i] !== Terrain.Building,
+    );
+    assert((u.kind === 'civil' || u.kind === 'zombie') && integer(u.hp, 1) && integer(u.panic));
+    previousId = u.id;
+  }
+  assert(Array.isArray(s.objects));
+  const occupied = new Set<number>();
+  for (const o of s.objects) {
+    assert(o && Object.hasOwn(TYPES, o.kind) && cell(o.i) && integer(o.hp) && terrain(o.base));
+    assert(!occupied.has(o.i) && (o.owner === undefined || integer(o.owner, 1)));
+    assert(o.kind !== 'wall' || (w.cells[o.i] === Terrain.Wall && o.hp > 0));
+    occupied.add(o.i);
+  }
+  assert(
+    Array.isArray(s.history) &&
+      s.history.every(
+        (e, i) =>
+          e &&
+          e.sequence === i &&
+          integer(e.tick, i === 0 ? 0 : s.history[i - 1].tick, s.tick) &&
+          isCommand(e.command),
+      ),
+  );
+  if (s.navigation) {
+    const n = s.navigation;
+    assert(integer(n.revision, 0, s.terrainRevision));
+    for (const field of [n.civilians, n.shelters])
+      assert(
+        Array.isArray(field) &&
+          field.length === maxCell + 1 &&
+          field.every((x) => integer(x, -1, maxCell)),
+      );
+  }
+  return structuredClone(s);
+}
+export function checksum(state: Snapshot): string {
+  const serialized = JSON.stringify(state, (_, value: unknown) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : value,
+  );
+  let hash = 2166136261;
+  for (let i = 0; i < serialized.length; i++)
+    hash = Math.imul(hash ^ serialized.charCodeAt(i), 16777619);
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}

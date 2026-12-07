@@ -10,8 +10,8 @@ test('indeks przestrzenny aktualizuje ruch', () => {
   const u = { i: 1, kind: 'civil', hp: 1, panic: 0 };
   const ix = new SpatialIndex(grid(5), [u]);
   ix.move(u, 7);
-  assert.equal(ix.at(1).length, 0);
-  assert.equal(ix.at(7)[0], u);
+  assert.equal([...ix.at(1)].length, 0);
+  assert.equal([...ix.at(7)][0], u);
 });
 test('zegar: pauza nie nadrabia czasu', () => {
   const c = new FixedClock();

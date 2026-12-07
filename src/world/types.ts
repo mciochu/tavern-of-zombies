@@ -13,6 +13,7 @@ export interface World {
   features: Feature[];
   label: string;
   real: boolean;
+  geography?: { bounds: Bounds };
 }
 export interface OsmElement {
   type: string;

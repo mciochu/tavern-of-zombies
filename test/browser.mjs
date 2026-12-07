@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { pathToFileURL } from 'node:url';
+if (process.env.GITHUB_ACTIONS === 'true') {
+  execFileSync(
+    process.execPath,
+    ['node_modules/playwright/cli.js', 'install', '--with-deps', 'chromium'],
+    {
+      stdio: 'inherit',
+    },
+  );
+}
+const { chromium } = await import(
+  process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright'
+);
+const server = process.env.SMOKE_URL
+  ? undefined
+  : spawn(process.execPath, ['server.mjs'], {
+      env: { ...process.env, HOST: '127.0.0.1', PORT: '0' },
+      stdio: ['ignore', 'pipe', 'inherit'],
+    });
+let browser;
+try {
+  const url =
+    process.env.SMOKE_URL ??
+    (await Promise.race([
+      once(server.stdout, 'data').then(
+        ([data]) => String(data).match(/http:\/\/127\.0\.0\.1:\d+/)[0] + '/',
+      ),
+      once(server, 'exit').then(() => {
+        throw new Error('Serwer testowy zakończył pracę');
+      }),
+    ]));
+  browser = await chromium.launch();
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    const page = await browser.newPage({ viewport, hasTouch: viewport.width < 500 });
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    await page.goto(url + '?debug=1');
+    assert.equal(await page.locator('#civil').textContent(), '650');
+    await page.locator('#save').click();
+    await page.locator('#start').click();
+    await page.waitForFunction(() => Number(document.querySelector('#zombie').textContent) > 0);
+    await page.locator('#pause').click();
+    await page.locator('#resume-save').click();
+    assert.equal(await page.locator('#zombie').textContent(), '0');
+    await page.locator('#plus').click();
+    await page.locator('#fit').click();
+    const canvas = await page.locator('canvas').boundingBox();
+    assert.ok(canvas && canvas.width > 0 && canvas.height > 0);
+    assert.equal(await page.locator('html').evaluate((html) => html.scrollWidth), viewport.width);
+    if (viewport.width === 1440 && !process.env.SMOKE_URL) {
+      let requests = 0;
+      const place = {
+        type: 'node',
+        lat: 50.9,
+        lon: 21.2,
+        tags: { name: 'Janik', place: 'village' },
+      };
+      const building = {
+        type: 'way',
+        tags: { building: 'yes' },
+        geometry: [
+          { lat: 50.9, lon: 21.2 },
+          { lat: 50.9001, lon: 21.2001 },
+        ],
+      };
+      await page.route('**/api/interpreter', (route) =>
+        route.fulfill({
+          headers: { 'access-control-allow-origin': '*' },
+          json: { elements: requests++ ? Array.from({ length: 501 }, () => building) : [place] },
+        }),
+      );
+      await page.locator('#name').fill('Janik');
+      await page.locator('#search button').click();
+      try {
+        await page.waitForFunction(() => !document.querySelector('#places').disabled, null, {
+          timeout: 5000,
+        });
+      } catch (error) {
+        throw new Error(`Overpass (${requests}): ${await page.locator('#status').textContent()}`, {
+          cause: error,
+        });
+      }
+      const spawned = page.waitForEvent('worker');
+      await page.locator('#load').click();
+      await spawned;
+      await page.waitForFunction(() =>
+        document.querySelector('#maptitle').textContent.includes('Janik'),
+      );
+      assert.equal(requests, 2);
+      console.log('Import mapy z fixture Overpass przez Web Worker OK');
+    }
+    assert.deepEqual(errors, []);
+    console.log(`Canvas, start, pauza, zapis i odczyt: ${viewport.width}×${viewport.height} OK`);
+    await page.close();
+  }
+} finally {
+  await browser?.close();
+  server?.kill();
+}

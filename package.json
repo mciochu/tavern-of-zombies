@@ -12,12 +12,16 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.js",
     "build": "node scripts/build.mjs",
-    "verify": "npm run format:check && npm run typecheck && npm test && npm run build",
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run test:browser",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "lint": "node scripts/check-boundaries.mjs",
+    "test:browser": "node test/browser.mjs",
+    "bench": "node --expose-gc benchmarks/simulation.mjs"
   },
   "devDependencies": {
     "esbuild": "0.25.12",
+    "playwright": "1.64.1",
     "prettier": "3.6.2",
     "typescript": "5.9.3"
   }

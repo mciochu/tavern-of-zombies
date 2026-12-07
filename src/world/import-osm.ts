@@ -1,4 +1,5 @@
 import { grid, index } from './grid.ts';
+import { project } from './coordinates.ts';
 import { Terrain } from './types.ts';
 import type { World, Point, TerrainType, OsmElement, Bounds } from './types.ts';
 export function polygon(p: Point[], x: number, y: number): boolean {
@@ -48,10 +49,16 @@ export function raster(g: World, pts: Point[], type: TerrainType, closed: boolea
       );
   }
 }
-export function importMap(elements: OsmElement[], bbox: Bounds, label: string): World {
+export function importMap(
+  elements: OsmElement[],
+  bbox: Bounds,
+  label: string,
+  resolution = 100,
+): World {
   const [s, w, n, e] = bbox;
   if (!bbox.every(Number.isFinite) || s >= n || w >= e) throw new Error('Invalid bounds');
-  const g = grid();
+  const g = grid(resolution);
+  g.geography = { bounds: [...bbox] };
   g.real = true;
   g.label = label;
   const priority: Record<number, number> = { 4: 0, 1: 1, 3: 2, 2: 3 };
@@ -72,7 +79,10 @@ export function importMap(elements: OsmElement[], bbox: Bounds, label: string): 
   for (const { o, type } of sorted) {
     const pts: Point[] = (o.geometry ?? [])
       .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon))
-      .map((p) => [((p.lon - w) / (e - w)) * g.n, ((n - p.lat) / (n - s)) * g.n]);
+      .map((p) => {
+        const [x, y] = project(bbox, p.lat, p.lon);
+        return [x * g.n, y * g.n];
+      });
     if (pts.length < 2) continue;
     const closed =
       pts[0][0] === pts[pts.length - 1][0] &&

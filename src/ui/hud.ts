@@ -1,13 +1,12 @@
 import { byId, element } from './dom.ts';
 import { pl } from '../i18n/pl.ts';
-import { TICK_MS } from '../core/clock.ts';
 import type { Game } from '../simulation/game.ts';
 export function updateHud(game: Game) {
   const c = game.counts();
   for (const k of ['civil', 'zombie', 'saved', 'dead'] as const)
     byId(k).textContent = c[k].toLocaleString('pl-PL');
   byId('budget').textContent = String(game.budget);
-  byId('time').textContent = Math.floor((game.tick * TICK_MS) / 1000) + ' s';
+  byId('time').textContent = Math.floor((game.tick * game.scenario.tickMs) / 1000) + ' s';
   byId('phase').textContent = pl.phase[game.phase];
   element('start', 'button').disabled = game.phase !== 'plan';
   element('pause', 'button').disabled = game.phase !== 'run';

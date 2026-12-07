@@ -1,3 +1,4 @@
+import { TICK_MS } from '../core/clock.ts';
 import type { Scenario, DefenseKind, DefenseSpec } from '../simulation/types.ts';
 export const DEFAULT_SCENARIO: Readonly<Scenario> = Object.freeze({
   population: 650,
@@ -5,6 +6,17 @@ export const DEFAULT_SCENARIO: Readonly<Scenario> = Object.freeze({
   difficulty: 1,
   budget: 1000,
   maxTicks: 2400,
+  tickMs: TICK_MS,
+});
+export const BEHAVIOR = Object.freeze({
+  civilian: Object.freeze({ panicTicks: 6, health: 1 }),
+  zombie: Object.freeze({
+    health: 2,
+    infectionChance: 0.25,
+    moveEvery: 2,
+    initialPerDifficulty: 3,
+  }),
+  flowEvery: 5,
 });
 export const TYPES: Readonly<Record<DefenseKind, Readonly<DefenseSpec>>> = Object.freeze({
   wall: { cost: 12, hp: 35 },
@@ -18,7 +30,7 @@ export function scenario(overrides: Partial<Scenario>): Scenario {
   if (
     !Number.isInteger(s.population) ||
     s.population < 1 ||
-    s.population > 50000 ||
+    s.population > 100000 ||
     !Number.isFinite(s.seed) ||
     !Number.isFinite(s.difficulty) ||
     s.difficulty <= 0 ||
@@ -26,8 +38,13 @@ export function scenario(overrides: Partial<Scenario>): Scenario {
     !Number.isInteger(s.budget) ||
     s.budget < 0 ||
     !Number.isInteger(s.maxTicks) ||
-    s.maxTicks < 1
+    s.maxTicks < 1 ||
+    !Number.isInteger(s.tickMs) ||
+    s.tickMs < 8 ||
+    s.tickMs > 1000
   )
     throw new Error('Invalid scenario');
+  for (const key of Object.keys(s))
+    if (!Object.hasOwn(DEFAULT_SCENARIO, key)) throw new Error('Unknown scenario option');
   return s;
 }

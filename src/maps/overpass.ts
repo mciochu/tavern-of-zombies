@@ -1,4 +1,5 @@
-import { importMap } from '../world/import-osm.ts';
+import { backgroundImport } from './background-import.ts';
+import type { MapImporter } from './background-import.ts';
 import type { MapProvider, Place, OsmElement } from '../world/types.ts';
 import { placeQuery, mapQuery } from './queries.ts';
 import { pl } from '../i18n/pl.ts';
@@ -23,14 +24,17 @@ export class OverpassProvider implements MapProvider {
   private readonly fetcher: typeof fetch;
   private readonly cache?: Cache;
   private readonly endpoint: string;
+  private readonly importer: MapImporter;
   constructor(
     fetcher: typeof fetch = fetch,
     cache?: Cache,
     endpoint = 'https://overpass-api.de/api/interpreter',
+    importer: MapImporter = backgroundImport,
   ) {
-    this.fetcher = fetcher;
+    this.fetcher = fetcher.bind(globalThis);
     this.cache = cache;
     this.endpoint = endpoint;
+    this.importer = importer;
   }
   private request(query: string): Promise<OsmResponse> {
     const work = this.queue.then(() => this.perform(query));
@@ -90,6 +94,6 @@ export class OverpassProvider implements MapProvider {
     const { bbox, query } = mapQuery(place, km);
     const data = await this.request(query);
     if (!data.elements.length) throw Error(pl.emptyMap);
-    return importMap(data.elements, bbox, place.name + ' · ' + km + ' km');
+    return this.importer(data.elements, bbox, place.name + ' · ' + km + ' km');
   }
 }
