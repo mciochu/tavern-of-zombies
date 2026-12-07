@@ -1,0 +1,13 @@
+# Master Game Design — punkt odniesienia 0.5.0
+
+Audyt 7 grudnia 2026, kod bazowy `44940edf40e88057d35eba2f193ead44fd4dcd31`. Referencja: publicznie udokumentowana wersja Zombies Aren't Real 0.45.1. Brak dostępu do kodu lub własnego testu oryginału. Nie jest to kompletna inwentaryzacja wszystkich zachowań. Statusy oznaczają wstępny audyt kodu, nie certyfikat ukończenia; nie wyliczamy procentu zgodności.
+
+- [MASTER-GAME-DESIGN.md](MASTER-GAME-DESIGN.md) — nadrzędne reguły.
+- [BACKLOG.md](BACKLOG.md) — 203 kryteriów, podzielonych na 17 domen.
+- [backlog.json](backlog.json) — maszynowo czytelny rejestr.
+- [INTERACTIONS.md](INTERACTIONS.md) — przypadki integracyjne.
+- [FIRST-SLICE.md](FIRST-SLICE.md) — szczegółowy kontrakt pierwszego pionowego wycinka.
+- [ROADMAP.md](ROADMAP.md) — kolejność i bramki wydania.
+- [REFERENCE.md](REFERENCE.md) — źródła, poziom dowodu i plan dalszego badania.
+
+Statusy: D = istniejąca implementacja bazowa (nie pełna parytetowa); P = częściowa, wymaga przebudowy; M = brak. D 15, P 26, M 162. Pole path wskazuje moduł bazowy do audytu (nie dowód implementacji brakującej funkcji). Zależności oznaczają minimalne wymagania domeny; każda implementacja musi rozwinąć własne zależności szczegółowe. Źródła przypisane na poziomie domeny, DESIGN oznacza nasze reguły, nie fakt o oryginale.

@@ -10,5 +10,6 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: node scripts/check-design.mjs
       - run: npm run verify
       - run: node --check server.mjs

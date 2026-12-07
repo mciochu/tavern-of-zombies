@@ -1,0 +1,2032 @@
+[
+  {
+    "id": "CORE-01",
+    "stage": "01",
+    "status": "D",
+    "title": "Jedna sesja headless",
+    "accept": "Ta sama komenda i seed dają ten sam checksum.",
+    "path": "src/simulation/game.ts",
+    "deps": [],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "CORE-02",
+    "stage": "01",
+    "status": "D",
+    "title": "Zegar niezależny od FPS",
+    "accept": "30 i 60 FPS nie zmieniają wyniku po N tickach.",
+    "path": "src/simulation/game.ts",
+    "deps": [],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "CORE-03",
+    "stage": "01",
+    "status": "D",
+    "title": "Historia komend",
+    "accept": "Odrzucona komenda nie trafia do logu.",
+    "path": "src/simulation/game.ts",
+    "deps": [],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "CORE-04",
+    "stage": "01",
+    "status": "D",
+    "title": "Snapshot RNG",
+    "accept": "Zapis w połowie epidemii daje identyczny dalszy wynik.",
+    "path": "src/simulation/game.ts",
+    "deps": [],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "CORE-05",
+    "stage": "01",
+    "status": "P",
+    "title": "Wspólne reguły demo i mapy wektorowej",
+    "accept": "Obie mapy przechodzą identyczne scenariusze domenowe bez duplikacji reguł.",
+    "path": "src/simulation/game.ts",
+    "deps": [],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "CORE-06",
+    "stage": "01",
+    "status": "P",
+    "title": "Jednostki miary i czas",
+    "accept": "Zmiana tickMs nie zmienia oczekiwanej prędkości i tempa ognia w sekundach.",
+    "path": "src/simulation/game.ts",
+    "deps": [],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "CORE-07",
+    "stage": "01",
+    "status": "P",
+    "title": "Walidacja snapshotów",
+    "accept": "Uszkodzona referencja encji lub strefy jest odrzucana.",
+    "path": "src/simulation/game.ts",
+    "deps": [],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "CORE-08",
+    "stage": "01",
+    "status": "M",
+    "title": "Migracje wersjonowane",
+    "accept": "Fixture 0.1–0.5 przechodzi udokumentowaną migrację.",
+    "path": "src/simulation/game.ts",
+    "deps": [],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "CORE-09",
+    "stage": "01",
+    "status": "M",
+    "title": "Dziennik zdarzeń domenowych",
+    "accept": "Każde zakażenie, uratowanie i śmierć ma unikalne zdarzenie.",
+    "path": "src/simulation/game.ts",
+    "deps": [],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "CORE-10",
+    "stage": "01",
+    "status": "M",
+    "title": "Stabilne ID konstrukcji",
+    "accept": "Przesunięcie obiektu nie zmienia jego ID.",
+    "path": "src/simulation/game.ts",
+    "deps": [],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "CORE-11",
+    "stage": "01",
+    "status": "M",
+    "title": "Jednolity rejestr konfiguracji",
+    "accept": "Każda definicja ma ID, jednostki i walidację.",
+    "path": "src/simulation/game.ts",
+    "deps": [],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "CORE-12",
+    "stage": "01",
+    "status": "M",
+    "title": "Diagnostyka invariantów",
+    "accept": "Test wykrywa zniknięcie osoby oraz ujemny budżet.",
+    "path": "src/simulation/game.ts",
+    "deps": [],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "WORLD-01",
+    "stage": "02",
+    "status": "D",
+    "title": "Wektory budynków",
+    "accept": "Obrys i otwory zachowują geometrię fixture.",
+    "path": "src/world/import-osm.ts",
+    "deps": ["CORE-05"],
+    "sources": ["S", "DESIGN"]
+  },
+  {
+    "id": "WORLD-02",
+    "stage": "02",
+    "status": "D",
+    "title": "Drogi i nawierzchnie",
+    "accept": "Szerokość z tagu ma pierwszeństwo.",
+    "path": "src/world/import-osm.ts",
+    "deps": ["CORE-05"],
+    "sources": ["S", "DESIGN"]
+  },
+  {
+    "id": "WORLD-03",
+    "stage": "02",
+    "status": "P",
+    "title": "Mosty i tunele",
+    "accept": "Przejście nad wodą istnieje tylko na połączonym moście.",
+    "path": "src/world/import-osm.ts",
+    "deps": ["CORE-05"],
+    "sources": ["S", "DESIGN"]
+  },
+  {
+    "id": "WORLD-04",
+    "stage": "02",
+    "status": "P",
+    "title": "Granica gry",
+    "accept": "Jednostki nigdy nie wychodzą poza aktywny obszar.",
+    "path": "src/world/import-osm.ts",
+    "deps": ["CORE-05"],
+    "sources": ["S", "DESIGN"]
+  },
+  {
+    "id": "WORLD-05",
+    "stage": "02",
+    "status": "P",
+    "title": "Mapa 10 km",
+    "accept": "Cztery kwadranty dają wspólną projekcję bez duplikatów.",
+    "path": "src/world/import-osm.ts",
+    "deps": ["CORE-05"],
+    "sources": ["S", "DESIGN"]
+  },
+  {
+    "id": "WORLD-06",
+    "stage": "02",
+    "status": "P",
+    "title": "Wyszukiwanie wsi",
+    "accept": "Wynik ma jednoznaczne ID i położenie w Polsce.",
+    "path": "src/world/import-osm.ts",
+    "deps": ["CORE-05"],
+    "sources": ["S", "DESIGN"]
+  },
+  {
+    "id": "WORLD-07",
+    "stage": "02",
+    "status": "M",
+    "title": "PRNG i SIMC",
+    "accept": "Dwie miejscowości o tej samej nazwie można rozróżnić.",
+    "path": "src/world/import-osm.ts",
+    "deps": ["CORE-05"],
+    "sources": ["S", "DESIGN"]
+  },
+  {
+    "id": "WORLD-08",
+    "stage": "02",
+    "status": "M",
+    "title": "Cache map",
+    "accept": "Powtórne wczytanie działa offline z wersją danych.",
+    "path": "src/world/import-osm.ts",
+    "deps": ["CORE-05"],
+    "sources": ["S", "DESIGN"]
+  },
+  {
+    "id": "WORLD-09",
+    "stage": "02",
+    "status": "M",
+    "title": "Brak danych geograficznych",
+    "accept": "Pusty obszar nie jest sztucznie zapełniany.",
+    "path": "src/world/import-osm.ts",
+    "deps": ["CORE-05"],
+    "sources": ["S", "DESIGN"]
+  },
+  {
+    "id": "WORLD-10",
+    "stage": "02",
+    "status": "M",
+    "title": "Jednolity graf przejść",
+    "accept": "Zamknięcie mostu aktualizuje wszystkie profile ruchu.",
+    "path": "src/world/import-osm.ts",
+    "deps": ["CORE-05"],
+    "sources": ["S", "DESIGN"]
+  },
+  {
+    "id": "WORLD-11",
+    "stage": "02",
+    "status": "M",
+    "title": "Wysokość i poziomy",
+    "accept": "Wysokość estymowana jest oznaczona osobno od tagowanej.",
+    "path": "src/world/import-osm.ts",
+    "deps": ["CORE-05"],
+    "sources": ["S", "DESIGN"]
+  },
+  {
+    "id": "WORLD-12",
+    "stage": "02",
+    "status": "M",
+    "title": "Pochodzenie geometrii",
+    "accept": "Eksport zawiera dostawcę, datę, licencję i zakres.",
+    "path": "src/world/import-osm.ts",
+    "deps": ["CORE-05"],
+    "sources": ["S", "DESIGN"]
+  },
+  {
+    "id": "BLD-01",
+    "stage": "02",
+    "status": "D",
+    "title": "Rozpoznawanie funkcji",
+    "accept": "Szkoła i sklep w jednym obrysie zachowują obie funkcje.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "BLD-02",
+    "stage": "02",
+    "status": "P",
+    "title": "Inspektor budynku",
+    "accept": "Wyświetla ID, typ, źródło, stan i rzeczywiste funkcje.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "BLD-03",
+    "stage": "02",
+    "status": "M",
+    "title": "Stan budynku",
+    "accept": "Stan operacyjny niezależny od niezmiennych danych OSM.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "BLD-04",
+    "stage": "02",
+    "status": "M",
+    "title": "Pojemność",
+    "accept": "Szacowana pojemność opisana i ograniczona konfiguracją.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "BLD-05",
+    "stage": "02",
+    "status": "M",
+    "title": "Wejścia",
+    "accept": "Dostępny punkt wejścia nie przecina ściany.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "BLD-06",
+    "stage": "02",
+    "status": "M",
+    "title": "Punkty obronne",
+    "accept": "Garnizon jest przypięty do stabilnego ID budynku.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "BLD-07",
+    "stage": "02",
+    "status": "M",
+    "title": "Zajętość",
+    "accept": "Dwa obiekty nie zajmują tego samego stanowiska bez reguły.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "BLD-08",
+    "stage": "02",
+    "status": "M",
+    "title": "Przynależność do stref",
+    "accept": "Częściowe pokrycie obliczane geometrycznie.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "BLD-09",
+    "stage": "02",
+    "status": "M",
+    "title": "Aktywacja funkcji",
+    "accept": "Brak warunków wyjaśniony w inspektorze.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "BLD-10",
+    "stage": "02",
+    "status": "M",
+    "title": "Broadcast",
+    "accept": "Aktywna funkcja wskazuje cywilom osiągalne wejście.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "BLD-11",
+    "stage": "02",
+    "status": "M",
+    "title": "Policja",
+    "accept": "Wywołana jednostka ma poprawne miejsce startowe.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "BLD-12",
+    "stage": "02",
+    "status": "M",
+    "title": "Milicja",
+    "accept": "Konwersja osoby nie tworzy duplikatu populacji.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "BLD-13",
+    "stage": "02",
+    "status": "M",
+    "title": "Radio",
+    "accept": "Premia zasięgu znika po dezaktywacji.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "BLD-14",
+    "stage": "02",
+    "status": "M",
+    "title": "Budżet",
+    "accept": "Zmiana zasięgu premii przelicza cenę atomowo.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "BLD-15",
+    "stage": "02",
+    "status": "M",
+    "title": "Dowodzenie",
+    "accept": "Premia dotyczy właściwej kategorii jednostek.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "BLD-16",
+    "stage": "02",
+    "status": "M",
+    "title": "Zaopatrzenie",
+    "accept": "Premia przeładowania jest widoczna w statystykach.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "BLD-17",
+    "stage": "02",
+    "status": "M",
+    "title": "Zbrojownia",
+    "accept": "Modyfikator stosuje się wyłącznie do uprawnionego stanowiska.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "BLD-18",
+    "stage": "02",
+    "status": "M",
+    "title": "Naprawa",
+    "accept": "Naprawa zmienia HP i rozlicza koszt.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "BLD-19",
+    "stage": "02",
+    "status": "M",
+    "title": "Medycyna",
+    "accept": "Efekt medyczny ma jawne ograniczenia i test.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "BLD-20",
+    "stage": "02",
+    "status": "M",
+    "title": "Stacja ewakuacji",
+    "accept": "Przepustowość ogranicza liczbę wywożonych osób.",
+    "path": "src/world/buildings.ts",
+    "deps": ["WORLD-01"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "POP-01",
+    "stage": "02",
+    "status": "P",
+    "title": "Populacja początkowa",
+    "accept": "Suma przydziałów jest równa konfiguracji.",
+    "path": "src/simulation/game.ts",
+    "deps": ["BLD-04"],
+    "sources": ["G2", "DESIGN"]
+  },
+  {
+    "id": "POP-02",
+    "stage": "02",
+    "status": "M",
+    "title": "Populacja według budynków",
+    "accept": "Większa zabudowa mieszkalna zwiększa udział mieszkańców.",
+    "path": "src/simulation/game.ts",
+    "deps": ["BLD-04"],
+    "sources": ["G2", "DESIGN"]
+  },
+  {
+    "id": "POP-03",
+    "stage": "02",
+    "status": "M",
+    "title": "Rozkład poza budynkami",
+    "accept": "Osoby na ulicach nie są liczone drugi raz.",
+    "path": "src/simulation/game.ts",
+    "deps": ["BLD-04"],
+    "sources": ["G2", "DESIGN"]
+  },
+  {
+    "id": "POP-04",
+    "stage": "02",
+    "status": "M",
+    "title": "Wychodzenie z budynków",
+    "accept": "Każdy spawn ma przechodnią pozycję.",
+    "path": "src/simulation/game.ts",
+    "deps": ["BLD-04"],
+    "sources": ["G2", "DESIGN"]
+  },
+  {
+    "id": "POP-05",
+    "stage": "02",
+    "status": "M",
+    "title": "Stan osoby",
+    "accept": "W budynku, na zewnątrz, chroniona, w transporcie, ewakuowana, zakażona, martwa są rozłączne.",
+    "path": "src/simulation/game.ts",
+    "deps": ["BLD-04"],
+    "sources": ["G2", "DESIGN"]
+  },
+  {
+    "id": "POP-06",
+    "stage": "02",
+    "status": "M",
+    "title": "Bilans populacji",
+    "accept": "Każdy tick zachowuje liczbę osób z uwzględnieniem jawnych dopływów.",
+    "path": "src/simulation/game.ts",
+    "deps": ["BLD-04"],
+    "sources": ["G2", "DESIGN"]
+  },
+  {
+    "id": "POP-07",
+    "stage": "02",
+    "status": "M",
+    "title": "Pojemność miejsca",
+    "accept": "Brak wolnego miejsca kieruje do alternatywy.",
+    "path": "src/simulation/game.ts",
+    "deps": ["BLD-04"],
+    "sources": ["G2", "DESIGN"]
+  },
+  {
+    "id": "POP-08",
+    "stage": "02",
+    "status": "M",
+    "title": "Ewidencja chronionych",
+    "accept": "Chroniony cywil pozostaje w stanie sesji.",
+    "path": "src/simulation/game.ts",
+    "deps": ["BLD-04"],
+    "sources": ["G2", "DESIGN"]
+  },
+  {
+    "id": "POP-09",
+    "stage": "02",
+    "status": "M",
+    "title": "Utrata ochrony",
+    "accept": "Przełamanie strefy reaktywuje zagrożonych cywilów.",
+    "path": "src/simulation/game.ts",
+    "deps": ["BLD-04"],
+    "sources": ["G2", "DESIGN"]
+  },
+  {
+    "id": "POP-10",
+    "stage": "02",
+    "status": "M",
+    "title": "Wynik końcowy",
+    "accept": "Chronieni i wywiezieni są raportowani oddzielnie.",
+    "path": "src/simulation/game.ts",
+    "deps": ["BLD-04"],
+    "sources": ["G2", "DESIGN"]
+  },
+  {
+    "id": "CIV-01",
+    "stage": "03",
+    "status": "P",
+    "title": "Percepcja zagrożenia",
+    "accept": "Pojedynczy widoczny zombie wywołuje reakcję.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["POP-05"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "CIV-02",
+    "stage": "03",
+    "status": "M",
+    "title": "Wczesne odsunięcie",
+    "accept": "Cywil omija zagrożenie zanim zacznie paniczny bieg.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["POP-05"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "CIV-03",
+    "stage": "03",
+    "status": "P",
+    "title": "Panika",
+    "accept": "Czas paniki jest niezależny od FPS i tickMs.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["POP-05"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "CIV-04",
+    "stage": "03",
+    "status": "M",
+    "title": "Bezpieczny kierunek",
+    "accept": "Cel nie wymusza ruchu prosto ku zagrożeniu.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["POP-05"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "CIV-05",
+    "stage": "03",
+    "status": "P",
+    "title": "Wybór osiągalnej bramy",
+    "accept": "Najbliższa niedostępna brama nie blokuje wyboru innej.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["POP-05"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "CIV-06",
+    "stage": "03",
+    "status": "M",
+    "title": "Cel spokojnego cywila",
+    "accept": "W pobliżu wejścia cywil sam wybiera ochronę.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["POP-05"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "CIV-07",
+    "stage": "03",
+    "status": "M",
+    "title": "Reakcja na ogień",
+    "accept": "Strefa pożaru jest unikana.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["POP-05"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "CIV-08",
+    "stage": "03",
+    "status": "M",
+    "title": "Zachowanie przy przeszkodzie",
+    "accept": "Zamiast oscylować cywil wybiera alternatywę.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["POP-05"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "CIV-09",
+    "stage": "03",
+    "status": "M",
+    "title": "Priorytety intencji",
+    "accept": "Panika, korytarz, zbiórka i transport mają jawne reguły.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["POP-05"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "CIV-10",
+    "stage": "03",
+    "status": "M",
+    "title": "Pamięć celu",
+    "accept": "Cel nie zmienia się co tick bez istotnej przyczyny.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["POP-05"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "CIV-11",
+    "stage": "03",
+    "status": "M",
+    "title": "Zatory",
+    "accept": "Test wąskiego przejścia mierzy przepustowość i brak zakleszczenia.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["POP-05"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "CIV-12",
+    "stage": "03",
+    "status": "M",
+    "title": "Rozdzielenie tłumu",
+    "accept": "Brak regularnych skoków i przenikania przez ściany.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["POP-05"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "CIV-13",
+    "stage": "03",
+    "status": "M",
+    "title": "Powrót do spokoju",
+    "accept": "Zanik zagrożenia prowadzi do stabilnego zachowania.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["POP-05"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "ZONE-01",
+    "stage": "03",
+    "status": "D",
+    "title": "Wielokąt obrony",
+    "accept": "Samoprzecięcie jest odrzucone.",
+    "path": "src/defense/zones.ts",
+    "deps": ["POP-08"],
+    "sources": ["P1", "P2", "G2", "DESIGN"]
+  },
+  {
+    "id": "ZONE-02",
+    "stage": "03",
+    "status": "D",
+    "title": "Atomowa budowa",
+    "accept": "Nieudany segment nie zmienia budżetu.",
+    "path": "src/defense/zones.ts",
+    "deps": ["POP-08"],
+    "sources": ["P1", "P2", "G2", "DESIGN"]
+  },
+  {
+    "id": "ZONE-03",
+    "stage": "03",
+    "status": "D",
+    "title": "Niszczalne segmenty",
+    "accept": "Zniszczenie aktualizuje kolizje.",
+    "path": "src/defense/zones.ts",
+    "deps": ["POP-08"],
+    "sources": ["P1", "P2", "G2", "DESIGN"]
+  },
+  {
+    "id": "ZONE-04",
+    "stage": "03",
+    "status": "P",
+    "title": "Brama",
+    "accept": "Otwarcie i zamknięcie zmienia przechodniość.",
+    "path": "src/defense/zones.ts",
+    "deps": ["POP-08"],
+    "sources": ["P1", "P2", "G2", "DESIGN"]
+  },
+  {
+    "id": "ZONE-05",
+    "stage": "03",
+    "status": "M",
+    "title": "Przepustowość bram",
+    "accept": "Cywile przechodzą bez ręcznego zamykania każdej bramy.",
+    "path": "src/defense/zones.ts",
+    "deps": ["POP-08"],
+    "sources": ["P1", "P2", "G2", "DESIGN"]
+  },
+  {
+    "id": "ZONE-06",
+    "stage": "03",
+    "status": "M",
+    "title": "Wiele wejść",
+    "accept": "Każda brama ma ID, stan i osiągalne podejście.",
+    "path": "src/defense/zones.ts",
+    "deps": ["POP-08"],
+    "sources": ["P1", "P2", "G2", "DESIGN"]
+  },
+  {
+    "id": "ZONE-07",
+    "stage": "03",
+    "status": "M",
+    "title": "Budynek jako fragment obwodu",
+    "accept": "Nie ma szczeliny między ścianą i barykadą.",
+    "path": "src/defense/zones.ts",
+    "deps": ["POP-08"],
+    "sources": ["P1", "P2", "G2", "DESIGN"]
+  },
+  {
+    "id": "ZONE-08",
+    "stage": "03",
+    "status": "M",
+    "title": "Zagnieżdżenie",
+    "accept": "Przełamana zewnętrzna strefa nie dezaktywuje wewnętrznej.",
+    "path": "src/defense/zones.ts",
+    "deps": ["POP-08"],
+    "sources": ["P1", "P2", "G2", "DESIGN"]
+  },
+  {
+    "id": "ZONE-09",
+    "stage": "03",
+    "status": "P",
+    "title": "Wykrywanie zagrożenia",
+    "accept": "Stan jest aktualny po zmianie pozycji lub infekcji w tym samym ticku.",
+    "path": "src/defense/zones.ts",
+    "deps": ["POP-08"],
+    "sources": ["P1", "P2", "G2", "DESIGN"]
+  },
+  {
+    "id": "ZONE-10",
+    "stage": "03",
+    "status": "M",
+    "title": "Zarządzanie chronionymi",
+    "accept": "Przebywanie w strefie nie oznacza trwałej ewakuacji.",
+    "path": "src/defense/zones.ts",
+    "deps": ["POP-08"],
+    "sources": ["P1", "P2", "G2", "DESIGN"]
+  },
+  {
+    "id": "ZONE-11",
+    "stage": "03",
+    "status": "M",
+    "title": "Edycja obwodu",
+    "accept": "Zmiana granic aktualizuje koszt, bramy i przynależność.",
+    "path": "src/defense/zones.ts",
+    "deps": ["POP-08"],
+    "sources": ["P1", "P2", "G2", "DESIGN"]
+  },
+  {
+    "id": "ZONE-12",
+    "stage": "03",
+    "status": "M",
+    "title": "Naprawy",
+    "accept": "Uszkodzony segment można przywrócić według reguł fazy.",
+    "path": "src/defense/zones.ts",
+    "deps": ["POP-08"],
+    "sources": ["P1", "P2", "G2", "DESIGN"]
+  },
+  {
+    "id": "ZONE-13",
+    "stage": "03",
+    "status": "M",
+    "title": "Pojemność strefy",
+    "accept": "Przepełnienie ma jawny skutek.",
+    "path": "src/defense/zones.ts",
+    "deps": ["POP-08"],
+    "sources": ["P1", "P2", "G2", "DESIGN"]
+  },
+  {
+    "id": "ZONE-14",
+    "stage": "03",
+    "status": "M",
+    "title": "Podgląd pokrycia",
+    "accept": "Budynki objęte obrysem są wyróżnione przed zatwierdzeniem.",
+    "path": "src/defense/zones.ts",
+    "deps": ["POP-08"],
+    "sources": ["P1", "P2", "G2", "DESIGN"]
+  },
+  {
+    "id": "EVAC-01",
+    "stage": "03",
+    "status": "P",
+    "title": "Punkt schronienia",
+    "accept": "Wejście nie powoduje fałszywego zaliczenia wywozu.",
+    "path": "src/civilians/system.ts",
+    "deps": ["CIV-09", "ZONE-10"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "EVAC-02",
+    "stage": "03",
+    "status": "M",
+    "title": "Korytarz",
+    "accept": "Cywile wewnątrz pasa zmierzają w wyznaczonym kierunku po przechodnim terenie.",
+    "path": "src/civilians/system.ts",
+    "deps": ["CIV-09", "ZONE-10"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "EVAC-03",
+    "stage": "03",
+    "status": "M",
+    "title": "Szerokość korytarza",
+    "accept": "Zmiana szerokości zmienia obszar i koszt.",
+    "path": "src/civilians/system.ts",
+    "deps": ["CIV-09", "ZONE-10"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "EVAC-04",
+    "stage": "03",
+    "status": "M",
+    "title": "Punkt zbiórki",
+    "accept": "Osoby w zasięgu dostają osiągalny cel.",
+    "path": "src/civilians/system.ts",
+    "deps": ["CIV-09", "ZONE-10"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "EVAC-05",
+    "stage": "03",
+    "status": "M",
+    "title": "Przecięcie narzędzi",
+    "accept": "Korytarz przekierowuje tylko osoby w części wspólnej.",
+    "path": "src/civilians/system.ts",
+    "deps": ["CIV-09", "ZONE-10"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "EVAC-06",
+    "stage": "03",
+    "status": "M",
+    "title": "Koniec korytarza",
+    "accept": "Brak oscylacji po dotarciu.",
+    "path": "src/civilians/system.ts",
+    "deps": ["CIV-09", "ZONE-10"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "EVAC-07",
+    "stage": "03",
+    "status": "M",
+    "title": "Przekierowanie",
+    "accept": "Nieosiągalny cel ma alternatywę lub jawny brak trasy.",
+    "path": "src/civilians/system.ts",
+    "deps": ["CIV-09", "ZONE-10"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "EVAC-08",
+    "stage": "03",
+    "status": "M",
+    "title": "Ewakuacja stała",
+    "accept": "Stacja wywozi osoby z ograniczoną przepustowością.",
+    "path": "src/civilians/system.ts",
+    "deps": ["CIV-09", "ZONE-10"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "EVAC-09",
+    "stage": "03",
+    "status": "M",
+    "title": "Ewakuacja transportem",
+    "accept": "Załadunek i wyładunek zachowują bilans populacji.",
+    "path": "src/civilians/system.ts",
+    "deps": ["CIV-09", "ZONE-10"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "EVAC-10",
+    "stage": "03",
+    "status": "M",
+    "title": "Statystyka ewakuacji",
+    "accept": "Raport rozróżnia ochronę, transport i wywóz.",
+    "path": "src/civilians/system.ts",
+    "deps": ["CIV-09", "ZONE-10"],
+    "sources": ["P1", "P2", "G2"]
+  },
+  {
+    "id": "INF-01",
+    "stage": "03",
+    "status": "D",
+    "title": "Podstawowe zakażenie",
+    "accept": "Kontakt i RNG dają powtarzalny wynik.",
+    "path": "src/infection/system.ts",
+    "deps": ["POP-05"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "INF-02",
+    "stage": "03",
+    "status": "P",
+    "title": "Miejsca wybuchu epidemii",
+    "accept": "Scenariusz określa dozwolone punkty zamiast losowania wszędzie.",
+    "path": "src/infection/system.ts",
+    "deps": ["POP-05"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "INF-03",
+    "stage": "03",
+    "status": "M",
+    "title": "Wzrost siły zombie",
+    "accept": "Krzywa rozwoju jawna i niezależna od FPS.",
+    "path": "src/infection/system.ts",
+    "deps": ["POP-05"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "INF-04",
+    "stage": "03",
+    "status": "M",
+    "title": "Rejestr wariantów",
+    "accept": "Każdy wariant ma unikalny profil ruchu i odporności.",
+    "path": "src/infection/system.ts",
+    "deps": ["POP-05"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "INF-05",
+    "stage": "03",
+    "status": "M",
+    "title": "Opancerzony",
+    "accept": "Odporność zmienia wynik trafienia według konfiguracji.",
+    "path": "src/infection/system.ts",
+    "deps": ["POP-05"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "INF-06",
+    "stage": "03",
+    "status": "M",
+    "title": "Wybuchowy",
+    "accept": "Fikcyjny efekt obszarowy stosuje reguły frakcji.",
+    "path": "src/infection/system.ts",
+    "deps": ["POP-05"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "INF-07",
+    "stage": "03",
+    "status": "M",
+    "title": "Pływający",
+    "accept": "Profil wybiera osiągalne wejście do wody i wyjście.",
+    "path": "src/infection/system.ts",
+    "deps": ["POP-05"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "INF-08",
+    "stage": "03",
+    "status": "M",
+    "title": "Skupiska mutacji",
+    "accept": "Próg i czas generowania wariantu są deterministyczne.",
+    "path": "src/infection/system.ts",
+    "deps": ["POP-05"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "INF-09",
+    "stage": "03",
+    "status": "M",
+    "title": "Fale",
+    "accept": "Zaplanowany dopływ encji zachowuje bilans.",
+    "path": "src/infection/system.ts",
+    "deps": ["POP-05"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "INF-10",
+    "stage": "03",
+    "status": "M",
+    "title": "Cele hord",
+    "accept": "Brak cywilów w zasięgu nie prowadzi do bezcelowego utknięcia.",
+    "path": "src/infection/system.ts",
+    "deps": ["POP-05"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "INF-11",
+    "stage": "03",
+    "status": "M",
+    "title": "Odizolowani przeciwnicy",
+    "accept": "Scenariusz kończy się zgodnie z jawną regułą, bez softlocka.",
+    "path": "src/infection/system.ts",
+    "deps": ["POP-05"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "MIL-01",
+    "stage": "04",
+    "status": "P",
+    "title": "Posterunek",
+    "accept": "Jednostka ma ID, właściciela, zdrowie i broń.",
+    "path": "src/combat/system.ts",
+    "deps": ["BLD-06", "CORE-10"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "MIL-02",
+    "stage": "04",
+    "status": "M",
+    "title": "Garnizon",
+    "accept": "Stanowisko wykorzystuje budynek i widoczność.",
+    "path": "src/combat/system.ts",
+    "deps": ["BLD-06", "CORE-10"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "MIL-03",
+    "stage": "04",
+    "status": "M",
+    "title": "Snajper",
+    "accept": "Profil różni się zasięgiem i cyklem ataku.",
+    "path": "src/combat/system.ts",
+    "deps": ["BLD-06", "CORE-10"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "MIL-04",
+    "stage": "04",
+    "status": "M",
+    "title": "Wieżyczka",
+    "accept": "Profil różni się szybkostrzelnością i amunicją.",
+    "path": "src/combat/system.ts",
+    "deps": ["BLD-06", "CORE-10"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "MIL-05",
+    "stage": "04",
+    "status": "M",
+    "title": "Moździerz",
+    "accept": "Fikcyjny pocisk pośredni ma czas dotarcia i obszar efektu.",
+    "path": "src/combat/system.ts",
+    "deps": ["BLD-06", "CORE-10"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "MIL-06",
+    "stage": "04",
+    "status": "M",
+    "title": "Warianty gaz i ogień",
+    "accept": "Efekty statusowe mają czas trwania.",
+    "path": "src/combat/system.ts",
+    "deps": ["BLD-06", "CORE-10"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "MIL-07",
+    "stage": "04",
+    "status": "M",
+    "title": "Ciężka artyleria",
+    "accept": "Osobne dane uzbrojenia i kosztu.",
+    "path": "src/combat/system.ts",
+    "deps": ["BLD-06", "CORE-10"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "MIL-08",
+    "stage": "04",
+    "status": "M",
+    "title": "Okręt",
+    "accept": "Dostępny wyłącznie na odpowiedniej powierzchni wodnej.",
+    "path": "src/combat/system.ts",
+    "deps": ["BLD-06", "CORE-10"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "MIL-09",
+    "stage": "04",
+    "status": "M",
+    "title": "Pułapki",
+    "accept": "Jednorazowy obiekt ma stan uzbrojony/zużyty.",
+    "path": "src/combat/system.ts",
+    "deps": ["BLD-06", "CORE-10"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "MIL-10",
+    "stage": "04",
+    "status": "M",
+    "title": "Rozkazy mobilne",
+    "accept": "Ruch, zatrzymanie i cel działają przez komendy.",
+    "path": "src/combat/system.ts",
+    "deps": ["BLD-06", "CORE-10"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "MIL-11",
+    "stage": "04",
+    "status": "M",
+    "title": "Ulepszenia",
+    "accept": "Koszt i efekt pochodzą z rejestru definicji.",
+    "path": "src/combat/system.ts",
+    "deps": ["BLD-06", "CORE-10"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "MIL-12",
+    "stage": "04",
+    "status": "M",
+    "title": "Statystyki jednostki",
+    "accept": "Trafienia i eliminacje nie są podwójnie liczone.",
+    "path": "src/combat/system.ts",
+    "deps": ["BLD-06", "CORE-10"],
+    "sources": ["G1", "P2", "DESIGN"]
+  },
+  {
+    "id": "COM-01",
+    "stage": "04",
+    "status": "D",
+    "title": "Widoczność",
+    "accept": "Budynek blokuje bezpośredni atak.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["MIL-01"],
+    "sources": ["G1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "COM-02",
+    "stage": "04",
+    "status": "P",
+    "title": "Wybór celu",
+    "accept": "Priorytety mają deterministyczne rozstrzygnięcie remisu.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["MIL-01"],
+    "sources": ["G1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "COM-03",
+    "stage": "04",
+    "status": "M",
+    "title": "Profil broni",
+    "accept": "Zasięg, obrażenia i czasy mają jawne jednostki.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["MIL-01"],
+    "sources": ["G1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "COM-04",
+    "stage": "04",
+    "status": "M",
+    "title": "Pociski gry",
+    "accept": "Opóźniony efekt rozlicza trafienie po czasie symulacji.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["MIL-01"],
+    "sources": ["G1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "COM-05",
+    "stage": "04",
+    "status": "M",
+    "title": "Obszar efektu",
+    "accept": "Każdy cel rozliczany maksymalnie raz.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["MIL-01"],
+    "sources": ["G1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "COM-06",
+    "stage": "04",
+    "status": "M",
+    "title": "Ochrona frakcji",
+    "accept": "Tryb trudności wyznacza zasady obrażeń sojuszniczych.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["MIL-01"],
+    "sources": ["G1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "COM-07",
+    "stage": "04",
+    "status": "M",
+    "title": "Cel przy strefie",
+    "accept": "Automatyczny atak nie wybiera niedozwolonego obszaru.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["MIL-01"],
+    "sources": ["G1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "COM-08",
+    "stage": "04",
+    "status": "M",
+    "title": "Magazynek",
+    "accept": "Pusta broń nie strzela.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["MIL-01"],
+    "sources": ["G1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "COM-09",
+    "stage": "04",
+    "status": "M",
+    "title": "Przeładowanie",
+    "accept": "Czas do gotowości pokazany w HUD.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["MIL-01"],
+    "sources": ["G1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "COM-10",
+    "stage": "04",
+    "status": "M",
+    "title": "Zaopatrzenie",
+    "accept": "Aktywna ochrona i źródło zapasów wpływają na dostępność.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["MIL-01"],
+    "sources": ["G1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "COM-11",
+    "stage": "04",
+    "status": "M",
+    "title": "Premie",
+    "accept": "Modyfikatory nie kumulują się przypadkowo.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["MIL-01"],
+    "sources": ["G1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "COM-12",
+    "stage": "04",
+    "status": "M",
+    "title": "Zdarzenia walki",
+    "accept": "Grafika i dźwięk odczytują zdarzenia, nie zmieniają obrażeń.",
+    "path": "src/simulation/surface-movement.ts",
+    "deps": ["MIL-01"],
+    "sources": ["G1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "CTRL-01",
+    "stage": "05",
+    "status": "M",
+    "title": "Punkty wsparcia",
+    "accept": "Koszt pobierany tylko po poprawnym rozkazie.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["MIL-10", "EVAC-09"],
+    "sources": ["P1", "P2", "G1", "DESIGN"]
+  },
+  {
+    "id": "CTRL-02",
+    "stage": "05",
+    "status": "M",
+    "title": "Limit użyć",
+    "accept": "Zużyta zdolność jest niedostępna.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["MIL-10", "EVAC-09"],
+    "sources": ["P1", "P2", "G1", "DESIGN"]
+  },
+  {
+    "id": "CTRL-03",
+    "stage": "05",
+    "status": "M",
+    "title": "Odnowienie",
+    "accept": "Czas odnowienia zależy od ticków.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["MIL-10", "EVAC-09"],
+    "sources": ["P1", "P2", "G1", "DESIGN"]
+  },
+  {
+    "id": "CTRL-04",
+    "stage": "05",
+    "status": "M",
+    "title": "Wezwanie policji",
+    "accept": "Tworzy rzeczywiste mobilne encje.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["MIL-10", "EVAC-09"],
+    "sources": ["P1", "P2", "G1", "DESIGN"]
+  },
+  {
+    "id": "CTRL-05",
+    "stage": "05",
+    "status": "M",
+    "title": "Wsparcie lądowe",
+    "accept": "Jednostka otrzymuje cel i profil nawigacji.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["MIL-10", "EVAC-09"],
+    "sources": ["P1", "P2", "G1", "DESIGN"]
+  },
+  {
+    "id": "CTRL-06",
+    "stage": "05",
+    "status": "M",
+    "title": "Transport ewakuacyjny",
+    "accept": "Pojazd ma pojemność i listę pasażerów.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["MIL-10", "EVAC-09"],
+    "sources": ["P1", "P2", "G1", "DESIGN"]
+  },
+  {
+    "id": "CTRL-07",
+    "stage": "05",
+    "status": "M",
+    "title": "Pełny autobus",
+    "accept": "Wybiera osiągalną drogą strefę, nie odległość euklidesową.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["MIL-10", "EVAC-09"],
+    "sources": ["P1", "P2", "G1", "DESIGN"]
+  },
+  {
+    "id": "CTRL-08",
+    "stage": "05",
+    "status": "M",
+    "title": "Pusty przystanek",
+    "accept": "Pojazd nie czeka bez końca.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["MIL-10", "EVAC-09"],
+    "sources": ["P1", "P2", "G1", "DESIGN"]
+  },
+  {
+    "id": "CTRL-09",
+    "stage": "05",
+    "status": "M",
+    "title": "Lotnictwo",
+    "accept": "Profil lotu niezależny od dróg.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["MIL-10", "EVAC-09"],
+    "sources": ["P1", "P2", "G1", "DESIGN"]
+  },
+  {
+    "id": "CTRL-10",
+    "stage": "05",
+    "status": "M",
+    "title": "Medevac",
+    "accept": "Odlatuje po zapełnieniu lub upływie limitu oczekiwania.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["MIL-10", "EVAC-09"],
+    "sources": ["P1", "P2", "G1", "DESIGN"]
+  },
+  {
+    "id": "CTRL-11",
+    "stage": "05",
+    "status": "M",
+    "title": "Zrzut wsparcia",
+    "accept": "Zapowiedź i wykonanie mają wspólny czas.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["MIL-10", "EVAC-09"],
+    "sources": ["P1", "P2", "G1", "DESIGN"]
+  },
+  {
+    "id": "CTRL-12",
+    "stage": "05",
+    "status": "M",
+    "title": "Mobilizacja",
+    "accept": "Konwersja populacji zachowuje bilans.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["MIL-10", "EVAC-09"],
+    "sources": ["P1", "P2", "G1", "DESIGN"]
+  },
+  {
+    "id": "CTRL-13",
+    "stage": "05",
+    "status": "M",
+    "title": "Rally",
+    "accept": "Premia wsparcia nie zmienia przypadkowo obrony planowanej.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["MIL-10", "EVAC-09"],
+    "sources": ["P1", "P2", "G1", "DESIGN"]
+  },
+  {
+    "id": "DMG-01",
+    "stage": "05",
+    "status": "P",
+    "title": "Zniszczenie barykady",
+    "accept": "Usunięcie zmienia nawigację.",
+    "path": "src/world/surface.ts",
+    "deps": ["COM-05", "WORLD-10"],
+    "sources": ["P1", "P2", "DESIGN"]
+  },
+  {
+    "id": "DMG-02",
+    "stage": "05",
+    "status": "M",
+    "title": "Stan budynku",
+    "accept": "Uszkodzenie ma skutek operacyjny.",
+    "path": "src/world/surface.ts",
+    "deps": ["COM-05", "WORLD-10"],
+    "sources": ["P1", "P2", "DESIGN"]
+  },
+  {
+    "id": "DMG-03",
+    "stage": "05",
+    "status": "M",
+    "title": "Ruina",
+    "accept": "Grafika i kolizja wynikają z tego samego stanu.",
+    "path": "src/world/surface.ts",
+    "deps": ["COM-05", "WORLD-10"],
+    "sources": ["P1", "P2", "DESIGN"]
+  },
+  {
+    "id": "DMG-04",
+    "stage": "05",
+    "status": "M",
+    "title": "Uszkodzenie mostu",
+    "accept": "Zmiana przejezdności unieważnia trasy.",
+    "path": "src/world/surface.ts",
+    "deps": ["COM-05", "WORLD-10"],
+    "sources": ["P1", "P2", "DESIGN"]
+  },
+  {
+    "id": "DMG-05",
+    "stage": "05",
+    "status": "M",
+    "title": "Jednostki na moście",
+    "accept": "Upadek przejścia rozlicza los jednostek deterministycznie.",
+    "path": "src/world/surface.ts",
+    "deps": ["COM-05", "WORLD-10"],
+    "sources": ["P1", "P2", "DESIGN"]
+  },
+  {
+    "id": "DMG-06",
+    "stage": "05",
+    "status": "M",
+    "title": "Pożar",
+    "accept": "Obszar i czas trwania są zapisane.",
+    "path": "src/world/surface.ts",
+    "deps": ["COM-05", "WORLD-10"],
+    "sources": ["P1", "P2", "DESIGN"]
+  },
+  {
+    "id": "DMG-07",
+    "stage": "05",
+    "status": "M",
+    "title": "Łańcuch zdarzeń",
+    "accept": "Jedno zniszczenie nie rozlicza się wielokrotnie.",
+    "path": "src/world/surface.ts",
+    "deps": ["COM-05", "WORLD-10"],
+    "sources": ["P1", "P2", "DESIGN"]
+  },
+  {
+    "id": "DMG-08",
+    "stage": "05",
+    "status": "M",
+    "title": "Naprawa infrastruktury",
+    "accept": "Przywrócenie przejścia odświeża graf.",
+    "path": "src/world/surface.ts",
+    "deps": ["COM-05", "WORLD-10"],
+    "sources": ["P1", "P2", "DESIGN"]
+  },
+  {
+    "id": "UI-01",
+    "stage": "01",
+    "status": "P",
+    "title": "Tryby narzędzi",
+    "accept": "W danej chwili aktywne tylko jedno narzędzie.",
+    "path": "src/app/main.ts",
+    "deps": ["CORE-10"],
+    "sources": ["P1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "UI-02",
+    "stage": "01",
+    "status": "M",
+    "title": "Kategorie przygotowania",
+    "accept": "Zakładki obrona, strefy, budynki, ewakuacja.",
+    "path": "src/app/main.ts",
+    "deps": ["CORE-10"],
+    "sources": ["P1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "UI-03",
+    "stage": "01",
+    "status": "M",
+    "title": "Kategorie epidemii",
+    "accept": "Zakładki dowodzenie, wsparcie i inspekcja.",
+    "path": "src/app/main.ts",
+    "deps": ["CORE-10"],
+    "sources": ["P1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "UI-04",
+    "stage": "01",
+    "status": "P",
+    "title": "Inspektor kontekstowy",
+    "accept": "Pokazuje aktualne parametry wybranego obiektu.",
+    "path": "src/app/main.ts",
+    "deps": ["CORE-10"],
+    "sources": ["P1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "UI-05",
+    "stage": "01",
+    "status": "M",
+    "title": "Przesuwanie konstrukcji",
+    "accept": "Zmiana położenia zachowuje ID i rozlicza różnicę.",
+    "path": "src/app/main.ts",
+    "deps": ["CORE-10"],
+    "sources": ["P1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "UI-06",
+    "stage": "01",
+    "status": "M",
+    "title": "Cofnij i ponów",
+    "accept": "Stan ekonomii i geometrii wraca dokładnie.",
+    "path": "src/app/main.ts",
+    "deps": ["CORE-10"],
+    "sources": ["P1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "UI-07",
+    "stage": "01",
+    "status": "M",
+    "title": "Refund All",
+    "accept": "Przywraca plan bez podwójnego zwrotu.",
+    "path": "src/app/main.ts",
+    "deps": ["CORE-10"],
+    "sources": ["P1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "UI-08",
+    "stage": "01",
+    "status": "P",
+    "title": "Podgląd kosztu",
+    "accept": "Podgląd i zatwierdzenie używają tej samej walidacji.",
+    "path": "src/app/main.ts",
+    "deps": ["CORE-10"],
+    "sources": ["P1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "UI-09",
+    "stage": "01",
+    "status": "M",
+    "title": "Zaznaczanie grupy",
+    "accept": "Akcje działają wyłącznie na uprawnionych obiektach.",
+    "path": "src/app/main.ts",
+    "deps": ["CORE-10"],
+    "sources": ["P1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "UI-10",
+    "stage": "01",
+    "status": "M",
+    "title": "Skok kamery ze statystyk",
+    "accept": "Wybrany wiersz prowadzi do istniejącej jednostki.",
+    "path": "src/app/main.ts",
+    "deps": ["CORE-10"],
+    "sources": ["P1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "UI-11",
+    "stage": "01",
+    "status": "M",
+    "title": "Skróty konfigurowalne",
+    "accept": "Konflikt skrótów jest zgłaszany.",
+    "path": "src/app/main.ts",
+    "deps": ["CORE-10"],
+    "sources": ["P1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "UI-12",
+    "stage": "01",
+    "status": "D",
+    "title": "Powiększenie dotykowe",
+    "accept": "Gest nie stawia konstrukcji.",
+    "path": "src/app/main.ts",
+    "deps": ["CORE-10"],
+    "sources": ["P1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "UI-13",
+    "stage": "01",
+    "status": "M",
+    "title": "Obrót kamery",
+    "accept": "Kliknięcie po obrocie zachowuje współrzędne.",
+    "path": "src/app/main.ts",
+    "deps": ["CORE-10"],
+    "sources": ["P1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "UI-14",
+    "stage": "01",
+    "status": "P",
+    "title": "Responsywność",
+    "accept": "Wszystkie narzędzia osiągalne przy 390×844 i 844×390.",
+    "path": "src/app/main.ts",
+    "deps": ["CORE-10"],
+    "sources": ["P1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "UI-15",
+    "stage": "01",
+    "status": "M",
+    "title": "Samouczek kontekstowy",
+    "accept": "Brak bramy wywołuje wskazówkę.",
+    "path": "src/app/main.ts",
+    "deps": ["CORE-10"],
+    "sources": ["P1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "UI-16",
+    "stage": "01",
+    "status": "M",
+    "title": "Automatyczna pauza startowa",
+    "accept": "Opcja nie zmienia stanu symulacji.",
+    "path": "src/app/main.ts",
+    "deps": ["CORE-10"],
+    "sources": ["P1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "UI-17",
+    "stage": "01",
+    "status": "M",
+    "title": "Powtórzenie z planem",
+    "accept": "Ponowny start odtwarza zatwierdzony plan.",
+    "path": "src/app/main.ts",
+    "deps": ["CORE-10"],
+    "sources": ["P1", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "PROG-01",
+    "stage": "06",
+    "status": "P",
+    "title": "Warunki zakończenia",
+    "accept": "Wynik rozróżnia zwycięstwo, porażkę i timeout.",
+    "path": "src/scenario/config.ts",
+    "deps": ["POP-10", "CTRL-01"],
+    "sources": ["S", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "PROG-02",
+    "stage": "06",
+    "status": "M",
+    "title": "Etapy",
+    "accept": "Każdy etap ma jawny obszar, budżet, populację i cele.",
+    "path": "src/scenario/config.ts",
+    "deps": ["POP-10", "CTRL-01"],
+    "sources": ["S", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "PROG-03",
+    "stage": "06",
+    "status": "M",
+    "title": "Loadout",
+    "accept": "Wyposażenie i skróty są walidowane.",
+    "path": "src/scenario/config.ts",
+    "deps": ["POP-10", "CTRL-01"],
+    "sources": ["S", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "PROG-04",
+    "stage": "06",
+    "status": "M",
+    "title": "Odblokowania",
+    "accept": "Nagroda jest zapisywana dokładnie raz.",
+    "path": "src/scenario/config.ts",
+    "deps": ["POP-10", "CTRL-01"],
+    "sources": ["S", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "PROG-05",
+    "stage": "06",
+    "status": "M",
+    "title": "Odznaki",
+    "accept": "Progi wyniku wynikają z konfiguracji.",
+    "path": "src/scenario/config.ts",
+    "deps": ["POP-10", "CTRL-01"],
+    "sources": ["S", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "PROG-06",
+    "stage": "06",
+    "status": "M",
+    "title": "Trudność",
+    "accept": "Zestaw reguł jest wersjonowany.",
+    "path": "src/scenario/config.ts",
+    "deps": ["POP-10", "CTRL-01"],
+    "sources": ["S", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "PROG-07",
+    "stage": "06",
+    "status": "M",
+    "title": "Sandbox",
+    "accept": "Tryb nie przyznaje standardowych nagród.",
+    "path": "src/scenario/config.ts",
+    "deps": ["POP-10", "CTRL-01"],
+    "sources": ["S", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "PROG-08",
+    "stage": "06",
+    "status": "M",
+    "title": "Codzienne wyzwanie",
+    "accept": "Data i seed dają identyczny scenariusz.",
+    "path": "src/scenario/config.ts",
+    "deps": ["POP-10", "CTRL-01"],
+    "sources": ["S", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "PROG-09",
+    "stage": "06",
+    "status": "M",
+    "title": "Kampania Polska",
+    "accept": "Przejście etapu zachowuje stan progresji.",
+    "path": "src/scenario/config.ts",
+    "deps": ["POP-10", "CTRL-01"],
+    "sources": ["S", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "PROG-10",
+    "stage": "06",
+    "status": "M",
+    "title": "Raport końcowy",
+    "accept": "Przyczyny porażki i bilans populacji są czytelne.",
+    "path": "src/scenario/config.ts",
+    "deps": ["POP-10", "CTRL-01"],
+    "sources": ["S", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "PROG-11",
+    "stage": "06",
+    "status": "M",
+    "title": "Reset progresji",
+    "accept": "Potwierdzenie opisuje dokładnie usuwane dane.",
+    "path": "src/scenario/config.ts",
+    "deps": ["POP-10", "CTRL-01"],
+    "sources": ["S", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "EDIT-01",
+    "stage": "07",
+    "status": "M",
+    "title": "Edytor scenariuszy",
+    "accept": "Zapis i odczyt zachowują identyczny świat.",
+    "path": "src/maps/queries.ts",
+    "deps": ["WORLD-12", "PROG-02"],
+    "sources": ["S", "P3", "DESIGN"]
+  },
+  {
+    "id": "EDIT-02",
+    "stage": "07",
+    "status": "M",
+    "title": "Obszar aktywny",
+    "accept": "Etap nie obejmuje niezaładowanych obszarów.",
+    "path": "src/maps/queries.ts",
+    "deps": ["WORLD-12", "PROG-02"],
+    "sources": ["S", "P3", "DESIGN"]
+  },
+  {
+    "id": "EDIT-03",
+    "stage": "07",
+    "status": "M",
+    "title": "Edycja obrysów",
+    "accept": "Walidacja odrzuca błędne wielokąty.",
+    "path": "src/maps/queries.ts",
+    "deps": ["WORLD-12", "PROG-02"],
+    "sources": ["S", "P3", "DESIGN"]
+  },
+  {
+    "id": "EDIT-04",
+    "stage": "07",
+    "status": "M",
+    "title": "Przekształcenia",
+    "accept": "Obrót i skala aktualizują kolizje.",
+    "path": "src/maps/queries.ts",
+    "deps": ["WORLD-12", "PROG-02"],
+    "sources": ["S", "P3", "DESIGN"]
+  },
+  {
+    "id": "EDIT-05",
+    "stage": "07",
+    "status": "M",
+    "title": "Strefa bez populacji",
+    "accept": "Generator nie umieszcza tam mieszkańców.",
+    "path": "src/maps/queries.ts",
+    "deps": ["WORLD-12", "PROG-02"],
+    "sources": ["S", "P3", "DESIGN"]
+  },
+  {
+    "id": "EDIT-06",
+    "stage": "07",
+    "status": "M",
+    "title": "Strefa bez infekcji",
+    "accept": "Początkowy wybuch respektuje ograniczenie.",
+    "path": "src/maps/queries.ts",
+    "deps": ["WORLD-12", "PROG-02"],
+    "sources": ["S", "P3", "DESIGN"]
+  },
+  {
+    "id": "EDIT-07",
+    "stage": "07",
+    "status": "M",
+    "title": "Fale brzegowe",
+    "accept": "Kierunek, czas i liczba pochodzą ze scenariusza.",
+    "path": "src/maps/queries.ts",
+    "deps": ["WORLD-12", "PROG-02"],
+    "sources": ["S", "P3", "DESIGN"]
+  },
+  {
+    "id": "EDIT-08",
+    "stage": "07",
+    "status": "M",
+    "title": "Eksport/import",
+    "accept": "Format ma wersję i licencję źródła.",
+    "path": "src/maps/queries.ts",
+    "deps": ["WORLD-12", "PROG-02"],
+    "sources": ["S", "P3", "DESIGN"]
+  },
+  {
+    "id": "EDIT-09",
+    "stage": "07",
+    "status": "M",
+    "title": "Biblioteka map",
+    "accept": "Filtrowanie i usuwanie działają offline.",
+    "path": "src/maps/queries.ts",
+    "deps": ["WORLD-12", "PROG-02"],
+    "sources": ["S", "P3", "DESIGN"]
+  },
+  {
+    "id": "NET-01",
+    "stage": "08",
+    "status": "P",
+    "title": "Własność obiektów",
+    "accept": "Komendy obcego gracza są odrzucane.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["CORE-08", "PROG-02"],
+    "sources": ["S", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "NET-02",
+    "stage": "08",
+    "status": "M",
+    "title": "Serwer autorytatywny",
+    "accept": "Klient nie ustala sam wyniku walki.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["CORE-08", "PROG-02"],
+    "sources": ["S", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "NET-03",
+    "stage": "08",
+    "status": "M",
+    "title": "Lobby",
+    "accept": "Obaj gracze muszą zaakceptować wersję i mapę.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["CORE-08", "PROG-02"],
+    "sources": ["S", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "NET-04",
+    "stage": "08",
+    "status": "M",
+    "title": "Gotowość",
+    "accept": "Zmiana planu unieważnia gotowość, gdy wymaga tego reguła.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["CORE-08", "PROG-02"],
+    "sources": ["S", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "NET-05",
+    "stage": "08",
+    "status": "M",
+    "title": "Budżet gracza",
+    "accept": "Zmiana premii obciąża właściwego właściciela.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["CORE-08", "PROG-02"],
+    "sources": ["S", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "NET-06",
+    "stage": "08",
+    "status": "M",
+    "title": "Synchronizacja",
+    "accept": "Rozbieżność checksum prowadzi do naprawy stanu.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["CORE-08", "PROG-02"],
+    "sources": ["S", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "NET-07",
+    "stage": "08",
+    "status": "M",
+    "title": "Ponowne połączenie",
+    "accept": "Gracz odzyskuje swoją własność i komendy.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["CORE-08", "PROG-02"],
+    "sources": ["S", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "NET-08",
+    "stage": "08",
+    "status": "M",
+    "title": "Wspólny zapis",
+    "accept": "Wczytanie nie przekazuje wszystkich jednostek hostowi.",
+    "path": "src/simulation/commands.ts",
+    "deps": ["CORE-08", "PROG-02"],
+    "sources": ["S", "P2", "P3", "DESIGN"]
+  },
+  {
+    "id": "QA-01",
+    "stage": "01",
+    "status": "D",
+    "title": "Testy headless",
+    "accept": "Aktualny zestaw przechodzi npm test.",
+    "path": "docs/BENCHMARKS.md",
+    "deps": ["CORE-05"],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "QA-02",
+    "stage": "01",
+    "status": "D",
+    "title": "Smoke przeglądarkowy",
+    "accept": "Desktop i telefon przechodzą scenariusz testowy.",
+    "path": "docs/BENCHMARKS.md",
+    "deps": ["CORE-05"],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "QA-03",
+    "stage": "01",
+    "status": "P",
+    "title": "Benchmark geometrii",
+    "accept": "Raportuje p50/p95/p99 na rzeczywistych mapach.",
+    "path": "docs/BENCHMARKS.md",
+    "deps": ["CORE-05"],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "QA-04",
+    "stage": "01",
+    "status": "M",
+    "title": "Długa epidemia",
+    "accept": "Benchmark obejmuje co najmniej pełny scenariusz.",
+    "path": "docs/BENCHMARKS.md",
+    "deps": ["CORE-05"],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "QA-05",
+    "stage": "01",
+    "status": "M",
+    "title": "Worker symulacji",
+    "accept": "Włączenie nie zmienia checksum; tylko po pomiarach.",
+    "path": "docs/BENCHMARKS.md",
+    "deps": ["CORE-05"],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "QA-06",
+    "stage": "01",
+    "status": "M",
+    "title": "Budżet renderowania",
+    "accept": "FPS i TPS raportowane osobno.",
+    "path": "docs/BENCHMARKS.md",
+    "deps": ["CORE-05"],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "QA-07",
+    "stage": "01",
+    "status": "M",
+    "title": "Testy macierzy interakcji",
+    "accept": "Każda reguła krytyczna posiada fixture.",
+    "path": "docs/BENCHMARKS.md",
+    "deps": ["CORE-05"],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "QA-08",
+    "stage": "01",
+    "status": "M",
+    "title": "Testy wizualne",
+    "accept": "Zrzuty i regresje przy pięciu rozdzielczościach.",
+    "path": "docs/BENCHMARKS.md",
+    "deps": ["CORE-05"],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "QA-09",
+    "stage": "01",
+    "status": "M",
+    "title": "Dźwięk",
+    "accept": "Ustawienia i pauza nie pozostawiają aktywnych dźwięków.",
+    "path": "docs/BENCHMARKS.md",
+    "deps": ["CORE-05"],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "QA-10",
+    "stage": "01",
+    "status": "M",
+    "title": "Test oryginału",
+    "accept": "Obserwacje z legalnej kopii mają wersję, scenariusz i dowód.",
+    "path": "docs/BENCHMARKS.md",
+    "deps": ["CORE-05"],
+    "sources": ["DESIGN"]
+  },
+  {
+    "id": "QA-11",
+    "stage": "01",
+    "status": "M",
+    "title": "Release gate",
+    "accept": "Brak krytycznych regresji, migracja i rollback opisane.",
+    "path": "docs/BENCHMARKS.md",
+    "deps": ["CORE-05"],
+    "sources": ["DESIGN"]
+  }
+]

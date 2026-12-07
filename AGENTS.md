@@ -6,3 +6,5 @@
 - Zachowuj stabilną kolejność systemów, jednostek i komend. Aktualizuj testy seeda, snapshotu i powtórki po zmianie kolejności albo formatu stanu.
 - Domyślną ścieżką renderowania jest Canvas 2D. Technologie optymalizacyjne wprowadzaj po pomiarze.
 - Weryfikuj istniejący adres z prefiksem `/tavern-of-zombies/` i widok telefonu. Produkcja obejmuje tę grę w katalogu własnej usługi.
+
+- Przed zmianą mechaniki sprawdź docs/design/README.md i przypisz ID z backlogu; aktualizuj kryteria, dowody i status po testach. Nie traktuj projektu referencyjnego jako źródła kodu ani dokładnych parametrów. Uruchom node scripts/check-design.mjs.
