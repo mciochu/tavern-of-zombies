@@ -1,3 +1,5 @@
+import { BUILDING_COLORS } from './building-colors.ts';
+import { ROAD_STYLES } from '../world/roads.ts';
 import { cellMetres } from '../world/coordinates.ts';
 import { Terrain } from '../world/types.ts';
 import type { Feature, Point, TerrainType, World } from '../world/types.ts';
@@ -63,40 +65,92 @@ export function paintVector(
   }
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  for (const feature of features) {
-    if (feature.tunnel || feature.pts.length < 2) continue;
-    const type = feature.type;
-    const color = palette[type];
-    const thickness = (feature.width ?? (type === Terrain.Road ? 5 : 1)) / metres;
+  const roads: Feature[] = [],
+    bridges: Feature[] = [],
+    water: Feature[] = [],
+    structures: Feature[] = [];
+  function path(feature: Feature) {
     ctx.beginPath();
     trace(ctx, feature.pts, feature.closed);
     for (const hole of feature.holes ?? []) trace(ctx, hole, true);
+  }
+  function paint(feature: Feature) {
+    const type = feature.type;
+    const color =
+      type === Terrain.Building
+        ? BUILDING_COLORS[feature.building?.kind ?? 'unknown']
+        : palette[type];
+    path(feature);
     ctx.globalAlpha =
       mode !== 'survey'
         ? 1
         : type === Terrain.Building
-          ? 0.88
-          : type === Terrain.Road || type === Terrain.Water
-            ? 0.73
+          ? 0.93
+          : type === Terrain.Water
+            ? 0.78
             : 0.36;
     ctx.fillStyle = ctx.strokeStyle = color;
     if (feature.closed) {
       ctx.fill('evenodd');
       if (type === Terrain.Building) {
-        ctx.strokeStyle = mode === 'tactical' ? '#e5c4aa' : '#654d41';
+        ctx.strokeStyle = mode === 'tactical' ? '#1a2129' : '#51443c';
         ctx.lineWidth = Math.max(0.06, 0.65 / metres);
         ctx.stroke();
       }
-      continue;
-    }
-    if (type === Terrain.Road) {
-      ctx.strokeStyle = feature.bridge ? '#e6ae64' : mode === 'tactical' ? '#233831' : '#9d8b72';
-      ctx.lineWidth = thickness + 0.9 / metres;
+    } else {
+      ctx.lineWidth = Math.max(0.065, (feature.width ?? 1) / metres);
       ctx.stroke();
-      ctx.strokeStyle = color;
     }
-    ctx.lineWidth = Math.max(0.065, thickness);
-    ctx.stroke();
   }
+  function roadPass(group: Feature[], casing: boolean) {
+    ctx.globalAlpha = mode === 'survey' ? 0.9 : 1;
+    for (const feature of group) {
+      const road = feature.road,
+        kind = road?.kind ?? 'local';
+      const style = ROAD_STYLES[kind];
+      const width = (feature.width ?? style.width) / metres;
+      path(feature);
+      const color = casing
+        ? feature.bridge
+          ? '#9a6636'
+          : '#887760'
+        : road?.surface === 'gravel'
+          ? '#dbc099'
+          : road?.surface === 'rough'
+            ? '#b29373'
+            : style.fill;
+      ctx.fillStyle = ctx.strokeStyle = color;
+      if (feature.closed) {
+        if (casing) {
+          ctx.lineWidth = 1.25 / metres;
+          ctx.stroke();
+        } else ctx.fill('evenodd');
+      } else {
+        ctx.lineWidth = Math.max(
+          0.045,
+          width + (casing ? (feature.bridge ? 1.8 : 1.15) / metres : 0),
+        );
+        ctx.stroke();
+      }
+    }
+  }
+  for (const feature of features) {
+    if (feature.tunnel || feature.pts.length < 2) continue;
+    if (feature.type === Terrain.Road) (feature.bridge ? bridges : roads).push(feature);
+    else if (feature.type === Terrain.Water) water.push(feature);
+    else if (
+      feature.type === Terrain.Building ||
+      feature.type === Terrain.Barrier ||
+      feature.type === Terrain.Rail
+    )
+      structures.push(feature);
+    else paint(feature);
+  }
+  roadPass(roads, true);
+  roadPass(roads, false);
+  for (const feature of water) paint(feature);
+  roadPass(bridges, true);
+  roadPass(bridges, false);
+  for (const feature of structures) paint(feature);
   ctx.restore();
 }

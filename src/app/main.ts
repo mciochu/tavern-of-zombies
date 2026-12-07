@@ -4,6 +4,7 @@ import { cellMetres } from '../world/coordinates.ts';
 import { buildingLabel, listBuildings, showBuilding } from '../ui/building-panel.ts';
 import { loadGame, saveGame } from '../ui/save-store.ts';
 import { DEFAULT_SCENARIO, TYPES } from '../scenario/config.ts';
+import { ROAD_STYLES } from '../world/roads.ts';
 import { Terrain } from '../world/types.ts';
 import { cloneWorld, demo } from '../world/grid.ts';
 import { startingMap } from '../maps/starting-map.ts';
@@ -24,7 +25,7 @@ const renderer = new CanvasRenderer(element('map', 'canvas'));
 const terrainLabel = byId('map-terrain');
 const terrainNames = {
   [Terrain.Ground]: 'Otwarty teren',
-  [Terrain.Road]: 'Droga · szybszy ruch',
+  [Terrain.Road]: 'Droga',
   [Terrain.Building]: 'Budynek · przeszkoda',
   [Terrain.Water]: 'Woda · przeszkoda',
   [Terrain.Forest]: 'Las · wolniejszy ruch',
@@ -126,11 +127,15 @@ bindCanvas(
   (point) => {
     const building = point && game.ground?.buildingAt(point);
     const label = building && buildingLabel(building);
+    const surface = point && game.ground?.surfaceAt(point);
+    const road = surface && surface.road;
     const text = label
       ? [label.type, label.name].filter(Boolean).join(' · ')
-      : point && game.ground
-        ? terrainNames[game.ground.terrain(point)]
-        : '';
+      : road?.road
+        ? [ROAD_STYLES[road.road.kind].label, road.name].filter(Boolean).join(' · ')
+        : surface
+          ? terrainNames[surface.type]
+          : '';
     if (terrainLabel.textContent !== text) terrainLabel.textContent = text;
     terrainLabel.hidden = !text;
   },

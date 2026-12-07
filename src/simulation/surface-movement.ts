@@ -1,7 +1,6 @@
 import { BEHAVIOR, TYPES } from '../scenario/config.ts';
 import { SpatialIndex } from '../entities/spatial-index.ts';
 import { SurfaceRoutes } from '../navigation/surface-routes.ts';
-import { Terrain } from '../world/types.ts';
 import { defensePosition, positionCell } from '../world/surface.ts';
 import type { Ground } from '../world/surface.ts';
 import type { Point } from '../world/types.ts';
@@ -99,9 +98,7 @@ export class SurfaceMovement {
       }
       if (goal) desired = heading(from, goal);
       const velocity = unit.kind === 'zombie' ? 5 : unit.panic ? 9 : 7;
-      const on = ground.terrain(from);
-      const multiplier =
-        on === Terrain.Road ? 1.17 : on === Terrain.Forest ? 0.66 : on === Terrain.Field ? 0.85 : 1;
+      const multiplier = ground.movementFactor(from);
       const step = ((velocity * s.scenario.tickMs) / 1000 / metres) * multiplier;
       this.move(s, unit, motion, buckets, desired, step);
     }

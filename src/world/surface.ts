@@ -1,3 +1,5 @@
+import { pointSegmentDistance2 } from './line.ts';
+import { roadSpeed } from './roads.ts';
 import { footprintContains, polygon, polygonArea } from './polygon.ts';
 import { cellMetres } from './coordinates.ts';
 import { Terrain } from './types.ts';
@@ -17,11 +19,7 @@ const bin = 5;
 const EPS = 1e-9;
 
 function distance2(x: number, y: number, [a, b]: Edge) {
-  const dx = b[0] - a[0],
-    dy = b[1] - a[1];
-  const length = dx * dx + dy * dy;
-  const t = length ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / length)) : 0;
-  return (x - a[0] - t * dx) ** 2 + (y - a[1] - t * dy) ** 2;
+  return pointSegmentDistance2(x, y, a, b);
 }
 function orientation(a: Point, b: Point, c: Point) {
   return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
@@ -187,23 +185,45 @@ export class Ground {
     return result;
   }
 
-  terrain([x, y]: Point): TerrainType {
+  surfaceAt([x, y]: Point): { type: TerrainType; road?: Feature } {
     let terrain: TerrainType = Terrain.Ground;
-    let last = -1;
-    let water = false,
-      bridge = false;
+    let last = -1,
+      water = false;
+    let bridge: Feature | undefined, road: Feature | undefined;
+    const here: Box = [x, y, x, y];
     for (const shape of this.pointShapes(x, y)) {
-      if (!overlaps(shape.box, [x, y, x, y]) || !contains(shape, x, y)) continue;
-      const type = shape.feature.type;
-      if (type === Terrain.Building || type === Terrain.Barrier) return type;
+      if (!overlaps(shape.box, here) || !contains(shape, x, y)) continue;
+      const feature = shape.feature,
+        type = feature.type;
+      if (type === Terrain.Building || type === Terrain.Barrier) return { type };
       water ||= type === Terrain.Water;
-      bridge ||= type === Terrain.Road && Boolean(shape.feature.bridge);
+      if (type === Terrain.Road) {
+        if (feature.bridge && (!bridge || roadSpeed(feature.road) > roadSpeed(bridge.road)))
+          bridge = feature;
+        if (!road || roadSpeed(feature.road) > roadSpeed(road.road)) road = feature;
+      }
       if (shape.order >= last) {
         terrain = type;
         last = shape.order;
       }
     }
-    return bridge ? Terrain.Road : water ? Terrain.Water : terrain;
+    if (bridge) return { type: Terrain.Road, road: bridge };
+    if (water) return { type: Terrain.Water };
+    if (road) return { type: Terrain.Road, road };
+    return { type: terrain };
+  }
+  terrain(point: Point) {
+    return this.surfaceAt(point).type;
+  }
+  movementFactor(point: Point) {
+    const { type, road } = this.surfaceAt(point);
+    return type === Terrain.Road
+      ? roadSpeed(road?.road)
+      : type === Terrain.Forest
+        ? 0.66
+        : type === Terrain.Field
+          ? 0.85
+          : 1;
   }
   private wallHit(edge: Edge) {
     for (const wall of this.walls) {

@@ -153,6 +153,12 @@ try {
         .click({ position: { x: mapBounds.width / 2, y: mapBounds.height / 2 } });
       assert.equal(await page.locator('#building-name').textContent(), 'Piekarnia testowa');
       assert.equal(await page.locator('#building-use').textContent(), 'Piekarnia');
+      await page.locator('#building-total').click();
+      const swatch = page.locator('#building-kinds .building-swatch');
+      assert.equal(await swatch.count(), 1);
+      const color = await swatch.evaluate((element) => getComputedStyle(element).backgroundColor);
+      assert.equal(color, 'rgb(227, 174, 72)');
+
       assert.match(await page.locator('#building-total').textContent(), /1$/);
       assert.equal(await page.locator('#budget').textContent(), '1000');
       await page.locator('#save').click();

@@ -12,6 +12,7 @@ const directions: Point[] = [
   [1, -1],
 ];
 const SEARCH = 2;
+const LINK_DIRECTIONS = [0, 1, 4, 5];
 
 export class SurfaceRoutes {
   private ground: Ground;
@@ -19,6 +20,8 @@ export class SurfaceRoutes {
   private spacing: number;
   private open: Uint8Array;
   private links: Uint8Array;
+  private pace: Float32Array;
+  private cost: Uint8Array;
   private revision = -1;
 
   constructor(ground: Ground) {
@@ -28,22 +31,30 @@ export class SurfaceRoutes {
     this.spacing = size / this.n;
     this.open = new Uint8Array(this.n * this.n);
     this.links = new Uint8Array(this.open.length);
+    this.pace = new Float32Array(this.open.length);
+    this.cost = new Uint8Array(this.open.length * directions.length);
   }
 
   update(revision: number) {
     if (revision === this.revision) return;
     this.revision = revision;
     this.links.fill(0);
-    for (let i = 0; i < this.open.length; i++)
-      this.open[i] = Number(this.ground.traversable(this.point(i)));
+    for (let i = 0; i < this.open.length; i++) {
+      const point = this.point(i);
+      this.open[i] = Number(this.ground.traversable(point));
+      if (this.open[i] && !this.pace[i]) this.pace[i] = this.ground.movementFactor(point);
+    }
     for (let i = 0; i < this.open.length; i++) {
       if (!this.open[i]) continue;
       const a = this.point(i);
-      for (const dir of [0, 1, 4, 5]) {
+      for (const dir of LINK_DIRECTIONS) {
         const j = this.adjacent(i, dir);
         if (j < 0 || !this.open[j] || !this.ground.clear(a, this.point(j))) continue;
         this.links[i] |= 1 << dir;
         this.links[j] |= 1 << (dir + 2);
+        const cost = Math.round((dir < 4 ? 20 : 28) / (this.pace[i] + this.pace[j]));
+        this.cost[i * directions.length + dir] = cost;
+        this.cost[j * directions.length + dir + 2] = cost;
       }
     }
   }
@@ -67,17 +78,18 @@ export class SurfaceRoutes {
 
   field(points: Point[]) {
     const distance = new Int32Array(this.open.length).fill(-1);
-    const queue = new Int32Array(this.open.length);
-    let read = 0,
-      write = 0;
+    const queues = Array.from({ length: 32 }, () => [] as number[]);
+    let total = 0;
+    const push = (i: number, cost: number) => {
+      distance[i] = cost;
+      queues[cost % queues.length].push(i);
+      total++;
+    };
     for (const from of points) {
       const current =
         Math.floor(from[1] / this.spacing) * this.n + Math.floor(from[0] / this.spacing);
       if (this.open[current] && this.ground.clear(from, this.point(current))) {
-        if (distance[current] === -1) {
-          distance[current] = 0;
-          queue[write++] = current;
-        }
+        if (distance[current] === -1) push(current, 0);
         continue;
       }
       let best = Infinity,
@@ -89,19 +101,22 @@ export class SurfaceRoutes {
         chosen = i;
         best = d;
       }
-      if (chosen >= 0 && distance[chosen] === -1) {
-        distance[chosen] = 0;
-        queue[write++] = chosen;
-      }
+      if (chosen >= 0 && distance[chosen] === -1) push(chosen, 0);
     }
-    while (read < write) {
-      const i = queue[read++];
-      for (let dir = 0; dir < directions.length; dir++) {
-        if (!(this.links[i] & (1 << dir))) continue;
-        const j = this.adjacent(i, dir);
-        if (distance[j] !== -1) continue;
-        distance[j] = distance[i] + 1;
-        queue[write++] = j;
+    // Integer costs are bounded by 22, so a circular queue can visit cells by travel time.
+    for (let cost = 0; total; cost++) {
+      const bucket = queues[cost % queues.length];
+      while (bucket.length) {
+        const i = bucket.pop()!;
+        total--;
+        if (distance[i] !== cost) continue;
+        for (let dir = 0; dir < directions.length; dir++) {
+          if (!(this.links[i] & (1 << dir))) continue;
+          const j = this.adjacent(i, dir);
+          const edge = this.cost[i * directions.length + dir];
+          const next = cost + edge;
+          if (distance[j] === -1 || next < distance[j]) push(j, next);
+        }
       }
     }
     return distance;
@@ -115,7 +130,7 @@ export class SurfaceRoutes {
       const point = this.point(i);
       const gap = Math.hypot(point[0] - from[0], point[1] - from[1]);
       if (gap < 0.08) continue;
-      const score = distance[i] + (gap / this.spacing) * 0.54;
+      const score = distance[i] + (gap / this.spacing) * 5.4;
       if (score >= best || !this.ground.clear(from, point)) continue;
       best = score;
       chosen = point;

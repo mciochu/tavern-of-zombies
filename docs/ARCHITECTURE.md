@@ -29,3 +29,7 @@ Domyślna plansza to Janik 600 × 600 m. Geometria startowa pochodzi z OpenStree
 Import obsługuje obszary do 10 × 10 km. Największy wariant pobiera cztery kwadranty, scala elementy po typie i identyfikatorze OSM, a wynik rzutuje jeden raz na wspólne współrzędne. W razie błędu dostawcy większy fragment można podzielić na cztery mniejsze. Importery przekazują geometrię do Web Workera. Powiększenie dużego obszaru zachowuje szczegóły widocznych wektorów. Zapis korzysta z IndexedDB. Aplikacja odczytuje także starsze zapisy z localStorage.
 
 Każdy obrys budynku może mieć identyfikator OSM, typ oraz listę zastosowań. Przy klasyfikacji najpierw używany jest aktualny sposób użytkowania zapisany na obrysie, następnie punkty usług wewnątrz obrysu, zgodne dane terenu instytucji i konstrukcyjny typ budynku. Punkt usługi poza obrysem nie zmienia sąsiedniego obiektu. Pola `roles` w rejestrze budynków określają możliwe zastosowania przyszłych systemów, takich jak produkcja, zapasy, leczenie i nauka.
+
+## Sieć dróg i oznaczenia budynków
+
+Drogi są importowane jako osie z szerokością i, jeśli OpenStreetMap dostarcza obrys, jako wielokąty. Widok rysuje obramowania całej sieci przed wypełnieniami, dzięki czemu połączone odcinki nie tworzą poprzecznych szwów na skrzyżowaniach. Mosty są rysowane ponad wodą. Parametry przejścia uwzględniają nawierzchnię, a pole nawigacji szacuje koszt w czasie. Obrysy budynków i legenda korzystają ze wspólnej palety dla typów użytkowych.

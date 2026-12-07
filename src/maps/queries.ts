@@ -38,6 +38,8 @@ export function geometryQuery(bounds: Bounds) {
   const selectors = [
     'way["building"]',
     'way["highway"]',
+    'wr["area:highway"]',
+    'relation["highway"]["area"="yes"]["type"="multipolygon"]',
     'way["waterway"]',
     'way["railway"]',
     'way["barrier"~"^(wall|fence|hedge|retaining_wall)$"]',

@@ -311,7 +311,8 @@ a {
   cursor: pointer;
 }
 #building-kinds {
-  padding-left: 18px;
+  padding-left: 0;
+  list-style: none;
   margin-bottom: 0;
   line-height: 1.55;
 }
@@ -324,4 +325,20 @@ a {
 }
 #building-info small {
   color: #c9dcd4;
+}
+
+#building-kinds li {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.building-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: 0 0 10px;
+}
+#building-info {
+  border-left: 3px solid var(--building-color, #a49689);
+  padding-left: 6px;
 }

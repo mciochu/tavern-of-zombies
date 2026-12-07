@@ -1,3 +1,4 @@
+import type { RoadInfo } from './roads.ts';
 import type { BuildingIdentity } from './buildings.ts';
 
 export const Terrain = {
@@ -27,6 +28,7 @@ export interface Feature {
   name?: string;
   osmId?: number;
   building?: BuildingIdentity;
+  road?: RoadInfo;
 }
 export interface World {
   n: number;

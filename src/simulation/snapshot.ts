@@ -1,3 +1,4 @@
+import { isRoadInfo } from '../world/roads.ts';
 import { isBuildingIdentity } from '../world/buildings.ts';
 import { isCommand } from './commands.ts';
 import { scenario, TYPES } from '../scenario/config.ts';
@@ -65,6 +66,8 @@ export function decodeSnapshot(input: unknown): Snapshot {
             (Number.isFinite(feature.width) && feature.width > 0 && feature.width <= 120)) &&
           (feature.bridge === undefined || typeof feature.bridge === 'boolean') &&
           (feature.tunnel === undefined || typeof feature.tunnel === 'boolean') &&
+          (feature.road === undefined ||
+            (feature.type === Terrain.Road && isRoadInfo(feature.road))) &&
           (feature.building === undefined ||
             (feature.type === Terrain.Building && isBuildingIdentity(feature.building))),
       ),

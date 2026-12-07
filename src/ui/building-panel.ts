@@ -1,3 +1,4 @@
+import { BUILDING_COLORS } from '../render/building-colors.ts';
 import { BUILDINGS } from '../world/buildings.ts';
 import type { BuildingKind } from '../world/buildings.ts';
 import { Terrain } from '../world/types.ts';
@@ -17,6 +18,7 @@ export function showBuilding(feature?: Feature) {
   panel.hidden = !feature;
   if (!feature) return;
   const { type, name } = buildingLabel(feature);
+  panel.style.setProperty('--building-color', BUILDING_COLORS[feature.building?.kind ?? 'unknown']);
   byId('building-name').textContent = name ?? type;
   const roles = new Set([
     type,
@@ -45,10 +47,16 @@ export function listBuildings(world: World) {
       .sort((a, b) => b[1] - a[1])
       .map(([kind, count]) => {
         const row = document.createElement('li');
-        row.textContent =
+        const swatch = document.createElement('span');
+        swatch.className = 'building-swatch';
+        swatch.style.backgroundColor = BUILDING_COLORS[kind];
+        swatch.setAttribute('aria-hidden', 'true');
+        row.append(
+          swatch,
           (kind === 'unknown' ? 'Bez oznaczonego typu' : BUILDINGS[kind].label) +
-          ' · ' +
-          count.toLocaleString('pl-PL');
+            ' · ' +
+            count.toLocaleString('pl-PL'),
+        );
         return row;
       }),
   );

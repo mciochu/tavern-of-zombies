@@ -1,9 +1,11 @@
 import { grid, index } from './grid.ts';
 import { isRing, rings, surface, widthMetres } from './osm-geometry.ts';
-import { project } from './coordinates.ts';
+import { cellMetres, project } from './coordinates.ts';
 import { Terrain } from './types.ts';
 import type { World, Point, TerrainType, OsmElement, Bounds, Feature, OsmPoint } from './types.ts';
 import { assignBuildings } from './building-import.ts';
+import { paintRoadLine, putRoad } from './road-raster.ts';
+import { roadInfo } from './roads.ts';
 import { polygon } from './polygon.ts';
 export { polygon } from './polygon.ts';
 export function raster(
@@ -12,16 +14,16 @@ export function raster(
   type: TerrainType,
   closed: boolean,
   holes: Point[][] = [],
+  bridge = false,
 ) {
   const put = (x: number, y: number) => {
     const i = index(g, x, y);
-    if (
-      i >= 0 &&
-      (type !== Terrain.Road ||
-        (g.cells[i] !== Terrain.Building && g.cells[i] !== Terrain.Water)) &&
-      (type !== Terrain.Forest || g.cells[i] === Terrain.Ground)
-    )
-      g.cells[i] = type;
+    if (i < 0) return;
+    if (type === Terrain.Road) {
+      putRoad(g, i, bridge);
+      return;
+    }
+    if (type !== Terrain.Forest || g.cells[i] === Terrain.Ground) g.cells[i] = type;
   };
   if (closed) {
     let minX = Infinity,
@@ -97,7 +99,7 @@ export function importMap(
     const type = surface(element.tags);
     if (
       type === undefined ||
-      type === Terrain.Road ||
+      (type === Terrain.Road && !element.tags['area:highway'] && element.tags.area !== 'yes') ||
       type === Terrain.Rail ||
       type === Terrain.Barrier
     )
@@ -121,6 +123,9 @@ export function importMap(
           holes: inner.filter((hole) => hole.length >= 4 && polygon(pts, ...hole[0])),
           name: element.tags.name,
           osmId: element.id,
+          bridge: bridged(element.tags) || undefined,
+          tunnel: underground(element.tags) || undefined,
+          road: type === Terrain.Road ? roadInfo(element.tags) : undefined,
         },
         element,
         part,
@@ -139,7 +144,7 @@ export function importMap(
     if (pts.length < 2) continue;
     const closed =
       isRing(element.geometry) &&
-      (type !== Terrain.Road || tags.area === 'yes') &&
+      (type !== Terrain.Road || tags.area === 'yes' || Boolean(tags['area:highway'])) &&
       type !== Terrain.Rail &&
       type !== Terrain.Barrier;
     if (
@@ -155,6 +160,7 @@ export function importMap(
         pts,
         closed,
         width: closed ? undefined : widthMetres(type, tags),
+        road: type === Terrain.Road ? roadInfo(tags) : undefined,
         bridge: bridged(tags) || undefined,
         tunnel: underground(tags) || undefined,
         name: tags.name,
@@ -168,8 +174,13 @@ export function importMap(
   g.features = features.sort(
     (a, b) => (a.bridge ? 11 : priority[a.type]) - (b.bridge ? 11 : priority[b.type]),
   );
+  const metres = cellMetres(g);
+  const average = (metres[0] + metres[1]) / 2;
   for (const f of g.features) {
-    if (!f.tunnel) raster(g, f.pts, f.type, f.closed, f.holes);
+    if (f.tunnel) continue;
+    if (f.type === Terrain.Road && !f.closed)
+      paintRoadLine(g, f.pts, (f.width ?? 5) / (2 * average), Boolean(f.bridge));
+    else raster(g, f.pts, f.type, f.closed, f.holes, Boolean(f.bridge));
   }
   return g;
 }
