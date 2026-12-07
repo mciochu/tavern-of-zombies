@@ -55,7 +55,8 @@ export function bindMapPanel(provider: MapProvider, apply: (g: World) => void, i
         places[Number(select.value)],
         Number(element('size', 'select').value),
       );
-      if (!next.cells.some((_, i) => pass(next, i))) throw Error(pl.invalidTerrain);
+      if (!next.geography && !next.cells.some((_, i) => pass(next, i)))
+        throw Error(pl.invalidTerrain);
       apply(next);
       status.textContent =
         'Mapa OSM: ' + next.features.length + ' obiektów. Populacja jest parametrem gry.';

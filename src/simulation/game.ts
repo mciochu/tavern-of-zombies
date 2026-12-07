@@ -2,13 +2,15 @@ import { rng, pick } from '../core/random.ts';
 import { BEHAVIOR, scenario } from '../scenario/config.ts';
 import { pass, neighbors, cloneWorld } from '../world/grid.ts';
 import { Terrain } from '../world/types.ts';
-import type { World } from '../world/types.ts';
-import { place, remove } from '../defense/construction.ts';
+import { Ground, positionCell, unitPosition } from '../world/surface.ts';
+import type { Point, World } from '../world/types.ts';
+import { place, remove, placeSurface, removeSurface } from '../defense/construction.ts';
 import { infect } from '../infection/system.ts';
 import { RouteCache } from '../navigation/routes.ts';
 import { UnitRegistry } from '../entities/registry.ts';
 import { Events, isCommand, LOCAL_PLAYER } from './commands.ts';
 import type { Command, CommandEntry } from './commands.ts';
+import { SurfaceMovement } from './surface-movement.ts';
 import { systems } from './systems.ts';
 import type { Metric, NavigationState } from './systems.ts';
 import { checksum, decodeSnapshot } from './snapshot.ts';
@@ -17,6 +19,8 @@ import type { State, Scenario, DefenseKind, Counts, Phase, Defense, Outcome } fr
 
 export class GameSession implements State {
   readonly g: World;
+  readonly ground?: Ground;
+  private readonly movement?: SurfaceMovement;
   private readonly routes: RouteCache;
   readonly random;
   readonly scenario: Scenario;
@@ -40,6 +44,10 @@ export class GameSession implements State {
 
   constructor(g: World, options: Partial<Scenario> = {}, restored?: Snapshot) {
     this.g = cloneWorld(g);
+    if (g.real && g.geography) {
+      this.ground = new Ground(this.g);
+      this.movement = new SurfaceMovement(this.ground);
+    }
     this.routes = new RouteCache(this.g);
     this.scenario = Object.freeze(scenario(options));
     this.random = rng(this.scenario.seed);
@@ -49,6 +57,19 @@ export class GameSession implements State {
       this.random.restore(restored.rng);
       for (const entry of restored.history) this.history.push(entry);
       this.objects = restored.objects;
+      this.ground?.updateWalls(this.objects);
+      if (this.ground) {
+        for (const unit of this.units) {
+          if (unit.motion) {
+            if (!this.ground.traversable(unit.motion.point))
+              throw Error('Jednostka poza dostępnym terenem');
+            continue;
+          }
+          const point = this.nearestOpen(unit.i);
+          unit.motion = { point, previous: point, heading: unit.id * 2.399963 };
+          unit.i = unit.previous = positionCell(this.g, point);
+        }
+      }
       this.budget = restored.budget;
       this.phase = restored.phase;
       this.tick = restored.tick;
@@ -56,7 +77,7 @@ export class GameSession implements State {
       this.dead = restored.dead;
       this.outcome = restored.outcome;
       this.terrainRevision = restored.terrainRevision;
-      if (restored.navigation)
+      if (restored.navigation && !this.ground)
         this.navigation = {
           civilians: Int32Array.from(restored.navigation.civilians),
           shelters: Int32Array.from(restored.navigation.shelters),
@@ -67,15 +88,61 @@ export class GameSession implements State {
     const open: number[] = [];
     const homes: number[] = [];
     for (let i = 0; i < g.cells.length; i++)
-      if (pass(g, i)) {
+      if (this.ground ? this.ground.traversable(unitPosition(g, i)) : pass(g, i)) {
         open.push(i);
         if (neighbors(g, i).some((j) => g.cells[j] === Terrain.Building)) homes.push(i);
       }
     if (!open.length) throw Error('Brak dostępnego terenu');
     for (let i = 0; i < this.scenario.population; i++) {
       const pool = homes.length && this.random() < 0.85 ? homes : open;
-      this.registry.spawn(pick(pool, this.random));
+      const i = pick(pool, this.random);
+      if (this.ground) {
+        const base = unitPosition(g, i);
+        const point: Point = [
+          base[0] + (this.random() - 0.5) * 0.92,
+          base[1] + (this.random() - 0.5) * 0.92,
+        ];
+        const safe = this.ground.traversable(point) ? point : base;
+        this.registry.spawn(i, {
+          point: safe,
+          previous: safe,
+          heading: this.random() * 2 * Math.PI,
+        });
+      } else {
+        this.registry.spawn(i);
+      }
     }
+  }
+
+  private nearestOpen(i: number): Point {
+    const from = unitPosition(this.g, i);
+    if (!this.ground || this.ground.traversable(from)) return from;
+    for (let radius = 0.25; radius <= this.g.n; radius += 0.25) {
+      for (let dir = 0; dir < 12; dir++) {
+        const angle = (dir * Math.PI) / 6;
+        const candidate: Point = [
+          from[0] + Math.cos(angle) * radius,
+          from[1] + Math.sin(angle) * radius,
+        ];
+        if (this.ground.traversable(candidate)) return candidate;
+      }
+    }
+    throw Error('Brak dostępnego terenu');
+  }
+
+  placeAt(kind: DefenseKind, point: Point) {
+    if (this.ground && !this.ground.inside(point)) return false;
+    const i = positionCell(this.g, point);
+    return this.ground
+      ? this.dispatch({ type: 'place', kind, i, point, player: LOCAL_PLAYER })
+      : this.place(kind, i);
+  }
+  removeAt(point: Point) {
+    if (this.ground && !this.ground.inside(point)) return false;
+    const i = positionCell(this.g, point);
+    return this.ground
+      ? this.dispatch({ type: 'remove', i, point, player: LOCAL_PLAYER })
+      : this.remove(i);
   }
 
   get units() {
@@ -99,6 +166,12 @@ export class GameSession implements State {
     this.running = true;
     try {
       const { player } = input;
+      if (
+        'point' in input &&
+        input.point &&
+        (!this.ground?.inside(input.point) || positionCell(this.g, input.point) !== input.i)
+      )
+        return false;
       let command: Command;
       switch (input.type) {
         case 'start':
@@ -106,11 +179,25 @@ export class GameSession implements State {
           command = { type: 'start', player };
           break;
         case 'place':
-          if (!place(this, input.kind, input.i)) return false;
+          if (input.i >= this.g.cells.length) return false;
+          if (this.ground) {
+            const point = input.point ?? unitPosition(this.g, input.i);
+            if (!placeSurface(this, input.kind, input.i, point)) return false;
+            command = { type: 'place', kind: input.kind, i: input.i, point: [...point], player };
+          } else {
+            if (!place(this, input.kind, input.i)) return false;
+            command = { type: 'place', kind: input.kind, i: input.i, player };
+          }
           this.objects.at(-1)!.owner = player;
-          command = { type: 'place', kind: input.kind, i: input.i, player };
           break;
         case 'remove': {
+          if (input.i >= this.g.cells.length) return false;
+          if (this.ground) {
+            const point = input.point ?? unitPosition(this.g, input.i);
+            if (!removeSurface(this, point, player)) return false;
+            command = { type: 'remove', i: input.i, point: [...point], player };
+            break;
+          }
           const object = this.objects.find((o) => o.i === input.i);
           if (!object || (object.owner ?? LOCAL_PLAYER) !== player || !remove(this, input.i))
             return false;
@@ -128,7 +215,9 @@ export class GameSession implements State {
   }
   private begin() {
     if (this.phase !== 'plan') return false;
-    const candidates = this.units.filter((u) => pass(this.g, u.i));
+    const candidates = this.units.filter((u) =>
+      u.motion ? this.ground!.traversable(u.motion.point) : pass(this.g, u.i),
+    );
     const count = Math.min(
       candidates.length,
       Math.ceil(BEHAVIOR.zombie.initialPerDifficulty * this.scenario.difficulty),
@@ -158,7 +247,7 @@ export class GameSession implements State {
     this.running = true;
     try {
       this.tick++;
-      const { navigation, queries } = systems(this, this.navigation, this.onMetric);
+      const { navigation, queries } = systems(this, this.navigation, this.onMetric, this.movement);
       this.navigation = navigation;
       this.spatialQueries = queries;
       this.registry.sweep();
@@ -194,8 +283,8 @@ export class GameSession implements State {
       budget: this.budget,
       phase: this.phase,
       tick: this.tick,
-      units: this.units.map((unit) => ({ ...unit })),
-      objects: this.objects.map((object) => ({ ...object })),
+      units: structuredClone(this.units),
+      objects: structuredClone(this.objects),
       saved: this.saved,
       dead: this.dead,
       outcome: this.outcome,

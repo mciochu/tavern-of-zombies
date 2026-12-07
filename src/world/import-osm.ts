@@ -1,7 +1,8 @@
 import { grid, index } from './grid.ts';
+import { isRing, rings, surface, widthMetres } from './osm-geometry.ts';
 import { project } from './coordinates.ts';
 import { Terrain } from './types.ts';
-import type { World, Point, TerrainType, OsmElement, Bounds } from './types.ts';
+import type { World, Point, TerrainType, OsmElement, Bounds, Feature, OsmPoint } from './types.ts';
 export function polygon(p: Point[], x: number, y: number): boolean {
   let inside = false;
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
@@ -12,7 +13,13 @@ export function polygon(p: Point[], x: number, y: number): boolean {
   }
   return inside;
 }
-export function raster(g: World, pts: Point[], type: TerrainType, closed: boolean) {
+export function raster(
+  g: World,
+  pts: Point[],
+  type: TerrainType,
+  closed: boolean,
+  holes: Point[][] = [],
+) {
   const put = (x: number, y: number) => {
     const i = index(g, x, y);
     if (
@@ -36,7 +43,11 @@ export function raster(g: World, pts: Point[], type: TerrainType, closed: boolea
     }
     for (let y = Math.max(0, Math.floor(minY)); y <= Math.min(g.n - 1, Math.ceil(maxY)); y++)
       for (let x = Math.max(0, Math.floor(minX)); x <= Math.min(g.n - 1, Math.ceil(maxX)); x++)
-        if (polygon(pts, x + 0.5, y + 0.5)) put(x, y);
+        if (
+          polygon(pts, x + 0.5, y + 0.5) &&
+          !holes.some((hole) => polygon(hole, x + 0.5, y + 0.5))
+        )
+          put(x, y);
   }
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1],
@@ -61,35 +72,93 @@ export function importMap(
   g.geography = { bounds: [...bbox] };
   g.real = true;
   g.label = label;
-  const priority: Record<number, number> = { 4: 0, 1: 1, 3: 2, 2: 3 };
-  const sorted = elements
-    .filter((o) => o.type === 'way' && (o.geometry?.length ?? 0) > 1)
-    .map((o) => {
-      const t = o.tags ?? {};
-      const type: TerrainType = t.building
-        ? Terrain.Building
-        : t.highway
-          ? Terrain.Road
-          : t.natural === 'water' || t.waterway
-            ? Terrain.Water
-            : Terrain.Forest;
-      return { o, type };
-    })
-    .sort((a, b) => priority[a.type] - priority[b.type]);
-  for (const { o, type } of sorted) {
-    const pts: Point[] = (o.geometry ?? [])
+  const toPoints = (line: OsmPoint[]): Point[] =>
+    line
       .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon))
-      .map((p) => {
-        const [x, y] = project(bbox, p.lat, p.lon);
-        return [x * g.n, y * g.n];
+      .map(({ lat, lon }) => {
+        const [x, y] = project(bbox, lat, lon);
+        return [x * resolution, y * resolution];
       });
+  const bridged = (tags: OsmElement['tags']) => Boolean(tags?.bridge && tags.bridge !== 'no');
+  const underground = (tags: OsmElement['tags']) =>
+    Boolean((tags?.tunnel && tags.tunnel !== 'no') || tags?.location === 'underground');
+  const features: Feature[] = [];
+  const included = new Set<string>();
+  for (const element of elements) {
+    if (
+      element.type !== 'relation' ||
+      element.tags?.type !== 'multipolygon' ||
+      !element.members?.length
+    )
+      continue;
+    const type = surface(element.tags);
+    if (
+      type === undefined ||
+      type === Terrain.Road ||
+      type === Terrain.Rail ||
+      type === Terrain.Barrier
+    )
+      continue;
+    const ways = element.members.filter(
+      (member) => member.type === 'way' && member.geometry?.length,
+    );
+    const outer = rings(ways.filter((m) => m.role !== 'inner').map((m) => m.geometry!)).map(
+      toPoints,
+    );
+    const inner = rings(ways.filter((m) => m.role === 'inner').map((m) => m.geometry!)).map(
+      toPoints,
+    );
+    for (const pts of outer) {
+      if (pts.length < 4) continue;
+      features.push({
+        type,
+        pts,
+        closed: true,
+        holes: inner.filter((hole) => hole.length >= 4 && polygon(pts, ...hole[0])),
+        name: element.tags.name,
+        osmId: element.id,
+      });
+    }
+    if (outer.length) {
+      for (const member of ways) included.add(type + ':' + member.ref);
+    }
+  }
+  for (const element of elements) {
+    if (element.type !== 'way' || !element.geometry || !element.tags) continue;
+    const tags = element.tags;
+    const type = surface(tags);
+    if (type === undefined || included.has(type + ':' + element.id)) continue;
+    const pts = toPoints(element.geometry);
     if (pts.length < 2) continue;
     const closed =
-      pts[0][0] === pts[pts.length - 1][0] &&
-      pts[0][1] === pts[pts.length - 1][1] &&
-      type !== Terrain.Road;
-    g.features.push({ type, pts, closed });
-    raster(g, pts, type, closed);
+      isRing(element.geometry) &&
+      (type !== Terrain.Road || tags.area === 'yes') &&
+      type !== Terrain.Rail &&
+      type !== Terrain.Barrier;
+    if (
+      !closed &&
+      ![Terrain.Road, Terrain.Water, Terrain.Rail, Terrain.Barrier].some(
+        (linear) => linear === type,
+      )
+    )
+      continue;
+    features.push({
+      type,
+      pts,
+      closed,
+      width: closed ? undefined : widthMetres(type, tags),
+      bridge: bridged(tags) || undefined,
+      tunnel: underground(tags) || undefined,
+      name: tags.name,
+      osmId: element.id,
+    });
+  }
+  const priority = [0, 5, 8, 4, 3, 10, 1, 2, 0, 6, 9];
+  g.features = features.sort(
+    (a, b) => (a.bridge ? 11 : priority[a.type]) - (b.bridge ? 11 : priority[b.type]),
+  );
+  for (const f of g.features) {
+    if (!f.tunnel) raster(g, f.pts, f.type, f.closed, f.holes);
   }
   return g;
 }

@@ -1,10 +1,17 @@
-import type { World } from '../world/types.ts';
+import type { Ground } from '../world/surface.ts';
+import type { Point, World } from '../world/types.ts';
 import type { Random } from '../core/random.ts';
 export type Phase = 'plan' | 'run' | 'end';
 export type Outcome = 'contained' | 'timeout' | 'lost';
 export type UnitKind = 'civil' | 'zombie' | 'dead' | 'saved';
 export type DefenseKind = 'wall' | 'gate' | 'guard' | 'heavy' | 'safe';
+export interface Motion {
+  point: Point;
+  previous: Point;
+  heading: number;
+}
 export interface Unit {
+  motion?: Motion;
   id: number;
   previous: number;
   i: number;
@@ -13,6 +20,7 @@ export interface Unit {
   panic: number;
 }
 export interface Defense {
+  point?: Point;
   owner?: number;
   kind: DefenseKind;
   i: number;
@@ -41,6 +49,7 @@ export interface Counts {
   dead: number;
 }
 export interface State {
+  ground?: Ground;
   g: World;
   random: Random;
   scenario: Scenario;

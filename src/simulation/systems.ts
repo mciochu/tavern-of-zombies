@@ -4,6 +4,7 @@ import { updateCivilian } from '../civilians/system.ts';
 import { updateZombie } from '../infection/system.ts';
 import { flow } from '../navigation/flow.ts';
 import { SpatialIndex } from '../entities/spatial-index.ts';
+import type { SurfaceMovement } from './surface-movement.ts';
 import type { State } from './types.ts';
 
 export interface NavigationState {
@@ -13,7 +14,12 @@ export interface NavigationState {
 }
 export type Metric = (system: string, milliseconds: number) => void;
 
-export function systems(state: State, cached: NavigationState | undefined, metric?: Metric) {
+export function systems(
+  state: State,
+  cached: NavigationState | undefined,
+  metric?: Metric,
+  surface?: SurfaceMovement,
+) {
   let started = 0;
   const measure = metric
     ? (name: string) => {
@@ -24,6 +30,11 @@ export function systems(state: State, cached: NavigationState | undefined, metri
     : undefined;
   if (metric) started = performance.now();
   const buckets = new SpatialIndex(state.g, state.units);
+  if (surface) {
+    measure?.('spatial');
+    surface.step(state, buckets, measure);
+    return { navigation: undefined, queries: buckets.queries };
+  }
   const shelters = new Set(state.objects.filter((o) => o.kind === 'safe').map((o) => o.i));
   measure?.('spatial');
   const navigation =

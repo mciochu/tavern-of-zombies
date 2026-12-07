@@ -1,9 +1,10 @@
+import type { Point } from '../world/types.ts';
 import type { DefenseKind } from './types.ts';
 import { TYPES } from '../scenario/config.ts';
 
 type CommandPayload =
-  | { type: 'place'; kind: DefenseKind; i: number }
-  | { type: 'remove'; i: number }
+  | { type: 'place'; kind: DefenseKind; i: number; point?: Point }
+  | { type: 'remove'; i: number; point?: Point }
   | { type: 'start' };
 
 export const LOCAL_PLAYER = 1;
@@ -18,6 +19,13 @@ export function isCommand(input: unknown): input is Command {
   const properties = input as Record<string, unknown>;
   if (!Number.isSafeInteger(properties.player) || Number(properties.player) < 1) return false;
   if (properties.type === 'start') return true;
+  if (
+    properties.point !== undefined &&
+    (!Array.isArray(properties.point) ||
+      properties.point.length !== 2 ||
+      !properties.point.every(Number.isFinite))
+  )
+    return false;
   if (!Number.isSafeInteger(properties.i) || Number(properties.i) < 0) return false;
   return (
     properties.type === 'remove' ||

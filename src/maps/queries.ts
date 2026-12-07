@@ -32,17 +32,22 @@ export function mapQuery(place: Place, km: number): { bbox: Bounds; query: strin
   return {
     bbox,
     query:
-      '[out:json][timeout:20];' +
-      '(way["building"]' +
-      b +
-      ';way["highway"]' +
-      b +
-      ';way["natural"~"^(water|wood)$"]' +
-      b +
-      ';way["landuse"="forest"]' +
-      b +
-      ';way["waterway"]' +
-      b +
-      ';);out geom;',
+      '[out:json][timeout:20];(' +
+      [
+        'way["building"]',
+        'way["highway"]',
+        'way["waterway"]',
+        'way["railway"]',
+        'way["barrier"~"^(wall|fence|hedge|retaining_wall)$"]',
+        'wr["natural"~"^(water|wood|grassland|scrub)$"]',
+        'wr["landuse"~"^(forest|reservoir|grass|meadow|recreation_ground|village_green|farmland|farmyard|orchard|vineyard|plant_nursery|allotments|residential|industrial|commercial|retail)$"]',
+        'wr["leisure"="park"]',
+        'wr["amenity"="parking"]',
+        'wr["water"]',
+        'relation["type"="multipolygon"]["building"]',
+      ]
+        .map((selector) => selector + b + ';')
+        .join('') +
+      ');out geom;',
   };
 }

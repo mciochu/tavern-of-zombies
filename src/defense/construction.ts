@@ -1,7 +1,9 @@
 import { pass, neighbors } from '../world/grid.ts';
+import { defensePosition } from '../world/surface.ts';
+import type { Point } from '../world/types.ts';
 import { Terrain } from '../world/types.ts';
 import { TYPES } from '../scenario/config.ts';
-import type { DefenseKind, State, Unit } from '../simulation/types.ts';
+import type { Defense, DefenseKind, State, Unit } from '../simulation/types.ts';
 function recordEdit(state: State, cell: number) {
   state.terrainRevision++;
   state.terrainEdits?.set(cell, state.terrainRevision);
@@ -42,13 +44,65 @@ export function remove(s: State, i: number): boolean {
   s.budget += TYPES[o.kind].cost;
   return true;
 }
+function distance(a: Point, b: Point) {
+  return Math.hypot(a[0] - b[0], a[1] - b[1]);
+}
+export function findAt(s: State, point: Point): Defense | undefined {
+  if (!s.ground) return;
+  let smallest = 6 / s.ground.metres;
+  let best: Defense | undefined;
+  for (const object of s.objects) {
+    const gap = distance(defensePosition(s.g, object), point);
+    if (gap <= smallest) {
+      smallest = gap;
+      best = object;
+    }
+  }
+  return best;
+}
+export function placeSurface(s: State, kind: DefenseKind, i: number, point: Point): boolean {
+  const ground = s.ground;
+  const spec = TYPES[kind];
+  if (!ground || !spec || s.phase !== 'plan' || s.budget < spec.cost) return false;
+  const radius = (kind === 'wall' ? 2.4 : 1.8) / ground.metres;
+  if (!ground.room(point, radius)) return false;
+  if (
+    s.objects.some((object) => distance(point, defensePosition(s.g, object)) < 4.8 / ground.metres)
+  )
+    return false;
+  if (
+    kind === 'wall' &&
+    s.units.some((unit) => unit.motion && distance(point, unit.motion.point) <= radius)
+  )
+    return false;
+  s.budget -= spec.cost;
+  s.objects.push({ kind, i, point: [...point], hp: spec.hp ?? 0, base: ground.terrain(point) });
+  if (kind === 'wall') {
+    ground.updateWalls(s.objects);
+    recordEdit(s, i);
+  }
+  return true;
+}
+export function removeSurface(s: State, point: Point, player: number) {
+  if (s.phase !== 'plan') return false;
+  const object = findAt(s, point);
+  if (!object || (object.owner ?? 1) !== player) return false;
+  if (object.kind === 'wall') destroyWall(s, object);
+  else s.objects.splice(s.objects.indexOf(object), 1);
+  s.budget += TYPES[object.kind].cost;
+  return true;
+}
+export function destroyWall(s: State, wall: Defense) {
+  const i = s.objects.indexOf(wall);
+  if (i < 0) return;
+  s.objects.splice(i, 1);
+  if (!wall.point) s.g.cells[wall.i] = wall.base;
+  s.ground?.updateWalls(s.objects);
+  recordEdit(s, wall.i);
+}
 export function attackWall(s: State, u: Unit, field: Int32Array) {
   if (field[u.i] >= 0) return;
   const near = neighbors(s.g, u.i),
     o = s.objects.find((o) => o.kind === 'wall' && near.includes(o.i));
-  if (o && --o.hp <= 0) {
-    s.g.cells[o.i] = o.base;
-    s.objects.splice(s.objects.indexOf(o), 1);
-    recordEdit(s, o.i);
-  }
+  if (o && --o.hp <= 0) destroyWall(s, o);
 }

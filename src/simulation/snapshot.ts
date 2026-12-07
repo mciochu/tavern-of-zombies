@@ -42,7 +42,11 @@ export function decodeSnapshot(input: unknown): Snapshot {
   assert(integer(w.n, 1, 1000) && typeof w.label === 'string' && typeof w.real === 'boolean');
   const maxCell = w.n * w.n - 1;
   const cell = (i: unknown) => integer(i, 0, maxCell);
-  const terrain = (i: unknown) => integer(i, 0, Terrain.Wall);
+  const terrain = (i: unknown) => integer(i, 0, Terrain.Barrier);
+  const xy = (point: unknown) =>
+    Array.isArray(point) && point.length === 2 && point.every(Number.isFinite);
+  const onMap = (point: unknown) =>
+    xy(point) && (point as number[]).every((v) => v >= 0 && v < w.n);
   assert(Array.isArray(w.cells) && w.cells.length === maxCell + 1 && w.cells.every(terrain));
   assert(
     Array.isArray(w.features) &&
@@ -52,7 +56,14 @@ export function decodeSnapshot(input: unknown): Snapshot {
           terrain(feature.type) &&
           typeof feature.closed === 'boolean' &&
           Array.isArray(feature.pts) &&
-          feature.pts.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)),
+          feature.pts.every(xy) &&
+          (feature.holes === undefined ||
+            (Array.isArray(feature.holes) &&
+              feature.holes.every((hole) => Array.isArray(hole) && hole.every(xy)))) &&
+          (feature.width === undefined ||
+            (Number.isFinite(feature.width) && feature.width > 0 && feature.width <= 120)) &&
+          (feature.bridge === undefined || typeof feature.bridge === 'boolean') &&
+          (feature.tunnel === undefined || typeof feature.tunnel === 'boolean'),
       ),
   );
   if (w.geography) {
@@ -74,11 +85,22 @@ export function decodeSnapshot(input: unknown): Snapshot {
   let previousId = 0;
   for (const u of s.units) {
     assert(u && integer(u.id, previousId + 1, s.nextId - 1) && cell(u.i) && cell(u.previous));
-    assert(
-      w.cells[u.i] !== Terrain.Wall &&
-        w.cells[u.i] !== Terrain.Water &&
-        w.cells[u.i] !== Terrain.Building,
-    );
+    if (u.motion !== undefined) {
+      assert(
+        w.geography &&
+          u.motion &&
+          onMap(u.motion.point) &&
+          onMap(u.motion.previous) &&
+          Number.isFinite(u.motion.heading),
+      );
+      assert(Math.floor(u.motion.point[1]) * w.n + Math.floor(u.motion.point[0]) === u.i);
+    } else {
+      assert(
+        w.cells[u.i] !== Terrain.Wall &&
+          w.cells[u.i] !== Terrain.Water &&
+          w.cells[u.i] !== Terrain.Building,
+      );
+    }
     assert((u.kind === 'civil' || u.kind === 'zombie') && integer(u.hp, 1) && integer(u.panic));
     previousId = u.id;
   }
@@ -86,9 +108,19 @@ export function decodeSnapshot(input: unknown): Snapshot {
   const occupied = new Set<number>();
   for (const o of s.objects) {
     assert(o && Object.hasOwn(TYPES, o.kind) && cell(o.i) && integer(o.hp) && terrain(o.base));
-    assert(!occupied.has(o.i) && (o.owner === undefined || integer(o.owner, 1)));
-    assert(o.kind !== 'wall' || (w.cells[o.i] === Terrain.Wall && o.hp > 0));
-    occupied.add(o.i);
+    assert(o.owner === undefined || integer(o.owner, 1));
+    if (o.point !== undefined) {
+      assert(
+        w.geography &&
+          onMap(o.point) &&
+          Math.floor(o.point[1]) * w.n + Math.floor(o.point[0]) === o.i,
+      );
+      assert(o.kind !== 'wall' || o.hp > 0);
+    } else {
+      assert(!occupied.has(o.i));
+      assert(o.kind !== 'wall' || (w.cells[o.i] === Terrain.Wall && o.hp > 0));
+      occupied.add(o.i);
+    }
   }
   assert(
     Array.isArray(s.history) &&

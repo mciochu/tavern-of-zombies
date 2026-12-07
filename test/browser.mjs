@@ -106,6 +106,8 @@ try {
         geometry: [
           { lat: 50.9, lon: 21.2 },
           { lat: 50.9001, lon: 21.2001 },
+          { lat: 50.9, lon: 21.2001 },
+          { lat: 50.9, lon: 21.2 },
         ],
       };
       await page.route('**/api/interpreter?**', (route) =>

@@ -1,5 +1,4 @@
-import { index } from '../world/grid.ts';
-import type { World } from '../world/types.ts';
+import type { Point, World } from '../world/types.ts';
 import type { CanvasRenderer } from '../render/canvas.ts';
 
 interface Pointer {
@@ -12,7 +11,8 @@ interface Pointer {
 export function bindCanvas(
   renderer: CanvasRenderer,
   world: () => World,
-  click: (i: number) => void,
+  click: (point: Point) => void,
+  hover?: (point?: Point) => void,
 ) {
   const { canvas, camera } = renderer;
   const pointers = new Map<number, Pointer>();
@@ -23,6 +23,14 @@ export function bindCanvas(
     const y = clientY - rect.top - rect.height / 2;
     camera.scaleAt(factor, x, y);
   }
+  function pointAt(clientX: number, clientY: number): Point | undefined {
+    const rect = canvas.getBoundingClientRect();
+    const g = world();
+    const t = camera.transform(rect.width, rect.height, g.n);
+    const point: Point = [(clientX - rect.left - t.x) / t.s, (clientY - rect.top - t.y) / t.s];
+    return point.every((v) => v >= 0 && v < g.n) ? point : undefined;
+  }
+  canvas.onpointerleave = () => hover?.();
   canvas.addEventListener(
     'wheel',
     (event) => {
@@ -45,7 +53,10 @@ export function bindCanvas(
   };
   canvas.onpointermove = (event) => {
     const pointer = pointers.get(event.pointerId);
-    if (!pointer) return;
+    if (!pointer) {
+      if (event.pointerType === 'mouse') hover?.(pointAt(event.clientX, event.clientY));
+      return;
+    }
     const x = event.clientX,
       y = event.clientY;
     const dx = x - pointer.x,
@@ -78,10 +89,10 @@ export function bindCanvas(
   };
   canvas.onpointerup = (event) => {
     if (!pointers.delete(event.pointerId) || moved) return;
-    const r = canvas.getBoundingClientRect(),
-      g = world();
-    const p = camera.cell(event.clientX - r.left, event.clientY - r.top, r.width, r.height, g.n);
-    const i = index(g, p.x, p.y);
-    if (i >= 0) click(i);
+    const point = pointAt(event.clientX, event.clientY);
+    if (point) {
+      click(point);
+      hover?.(point);
+    }
   };
 }

@@ -293,3 +293,9 @@ a {
     padding: 7px;
   }
 }
+
+#map-terrain {
+  color: #b7cfc9;
+  border-top: 1px solid #536963;
+  padding-top: 4px;
+}

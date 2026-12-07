@@ -6,6 +6,7 @@ import { Camera } from './camera.ts';
 import { TileLayer } from './map-tiles.ts';
 import { renderVectorMap } from './terrain.ts';
 import { defenseIcon, markerColors, unitIcon } from './markers.ts';
+import { defensePosition, unitPosition } from '../world/surface.ts';
 import { cellMetres } from '../world/coordinates.ts';
 import type { World } from '../world/types.ts';
 import type { DefenseKind } from '../simulation/types.ts';
@@ -39,6 +40,8 @@ export class CanvasRenderer implements Renderer {
   private readonly units = { civil: unitIcon('civil'), zombie: unitIcon('zombie') };
   private readonly icons = new Map<DefenseKind, HTMLCanvasElement>();
   private vector?: HTMLCanvasElement;
+  private survey?: HTMLCanvasElement;
+  private tacticalMap?: HTMLCanvasElement;
   tactical = false;
   private readonly terrain = new Map<number, HTMLCanvasElement>();
   private readonly unitsByChunk = new Map<number, Unit[]>();
@@ -60,6 +63,8 @@ export class CanvasRenderer implements Renderer {
     if (this.previous !== game) {
       this.previous = game;
       this.vector = game.g.geography ? renderVectorMap(game.g) : undefined;
+      this.survey = undefined;
+      this.tacticalMap = undefined;
       this.chunks = new Chunks(game.g.n);
       this.terrain.clear();
       this.revision = -1;
@@ -132,8 +137,16 @@ export class CanvasRenderer implements Renderer {
     ctx.rect(0, 0, n, n);
     ctx.clip();
     if (showMap) {
-      ctx.fillStyle = '#17283132';
+      ctx.fillStyle = '#17283130';
       ctx.fillRect(0, 0, n, n);
+      if (tilesDrawn) {
+        this.survey ??= renderVectorMap(game.g, 'survey');
+        ctx.drawImage(this.survey, 0, 0, n, n);
+      }
+    } else if (geo && this.tactical) {
+      this.tacticalMap ??= renderVectorMap(game.g, 'tactical');
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(this.tacticalMap, 0, 0, n, n);
     } else {
       for (const key of visible) {
         const bounds = this.chunks.bounds(key);
@@ -153,13 +166,20 @@ export class CanvasRenderer implements Renderer {
     if (this.canvas.dataset.basemap !== base) this.canvas.dataset.basemap = base;
     const iconSize = Math.max(12, Math.min(24, t.s * 1.8)) / t.s;
     for (const o of game.objects) {
-      const x = (o.i % n) + 0.5;
-      const y = Math.floor(o.i / n) + 0.5;
-      const range = TYPES[o.kind].range;
+      const [x, y] = defensePosition(game.g, o);
+      const metres = game.ground?.metres;
+      const nominal = TYPES[o.kind].range;
+      const range = nominal && (metres ? (nominal * 6) / metres : nominal);
       const margin = Math.max(range ?? 0, iconSize);
       if (x + margin < left || x - margin > right || y + margin < top || y - margin > bottom)
         continue;
       const color = markerColors[o.kind];
+      if (o.kind === 'wall' && o.point && metres) {
+        ctx.fillStyle = markerColors.wall + '70';
+        ctx.beginPath();
+        ctx.arc(x, y, 2.4 / metres, 0, Math.PI * 2);
+        ctx.fill();
+      }
       if (range) {
         ctx.fillStyle = color + '29';
         ctx.strokeStyle = color;
@@ -176,20 +196,19 @@ export class CanvasRenderer implements Renderer {
       for (const key of visible)
         for (const u of this.unitsByChunk.get(key) ?? EMPTY) {
           if (u.kind !== kind) continue;
-          const oldX = u.previous % n,
-            oldY = Math.floor(u.previous / n);
-          const x = oldX + ((u.i % n) - oldX) * alpha;
-          const y = oldY + (Math.floor(u.i / n) - oldY) * alpha;
+          const [oldX, oldY] = u.motion?.previous ?? unitPosition(game.g, u.previous);
+          const [newX, newY] = u.motion?.point ?? unitPosition(game.g, u.i);
+          const x = oldX + (newX - oldX) * alpha;
+          const y = oldY + (newY - oldY) * alpha;
           if (x + 1 < left || x > right || y + 1 < top || y > bottom) continue;
-          const jitter = (((u.id * 13) % 9) - 4) * 0.035;
-          const cx = x + 0.5 + jitter,
-            cy = y + 0.5 - jitter;
+          const jitter = u.motion ? 0 : (((u.id * 13) % 9) - 4) * 0.035;
+          const cx = x + jitter,
+            cy = y - jitter;
           ctx.drawImage(icon, cx - dot / 2, cy - dot / 2, dot, dot);
         }
     }
     for (const o of game.objects) {
-      const x = (o.i % n) + 0.5,
-        y = Math.floor(o.i / n) + 0.5;
+      const [x, y] = defensePosition(game.g, o);
       if (
         x + iconSize < left ||
         x - iconSize > right ||

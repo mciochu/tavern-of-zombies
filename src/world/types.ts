@@ -1,4 +1,16 @@
-export const Terrain = { Ground: 0, Road: 1, Building: 2, Water: 3, Forest: 4, Wall: 5 } as const;
+export const Terrain = {
+  Ground: 0,
+  Road: 1,
+  Building: 2,
+  Water: 3,
+  Forest: 4,
+  Wall: 5,
+  Grass: 6,
+  Field: 7,
+  Developed: 8,
+  Rail: 9,
+  Barrier: 10,
+} as const;
 export type TerrainType = (typeof Terrain)[keyof typeof Terrain];
 export type Point = [number, number];
 export type Bounds = [number, number, number, number];
@@ -6,6 +18,12 @@ export interface Feature {
   type: TerrainType;
   pts: Point[];
   closed: boolean;
+  holes?: Point[][];
+  width?: number;
+  bridge?: boolean;
+  tunnel?: boolean;
+  name?: string;
+  osmId?: number;
 }
 export interface World {
   n: number;
@@ -15,11 +33,16 @@ export interface World {
   real: boolean;
   geography?: { bounds: Bounds };
 }
+export interface OsmPoint {
+  lat: number;
+  lon: number;
+}
 export interface OsmElement {
   type: string;
   id?: number;
   tags?: Record<string, string | undefined>;
-  geometry?: { lat: number; lon: number }[];
+  geometry?: OsmPoint[];
+  members?: { type: string; ref: number; role: string; geometry?: OsmPoint[] }[];
   lat?: number;
   lon?: number;
   center?: { lat: number; lon: number };

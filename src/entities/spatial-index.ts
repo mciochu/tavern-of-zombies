@@ -4,7 +4,7 @@ import type { Unit, UnitKind } from '../simulation/types.ts';
 interface Bucket {
   all: Set<Unit>;
   civilians: Set<Unit>;
-  zombies: number;
+  zombies: Set<Unit>;
 }
 const EMPTY: readonly Unit[] = [];
 
@@ -44,7 +44,7 @@ export class SpatialIndex {
     this.queries++;
     for (const cell of this.neighborhood(i)) {
       const bucket = this.buckets.get(cell);
-      if (bucket && (kind === 'civil' ? bucket.civilians.size > 0 : bucket.zombies > 0))
+      if (bucket && (kind === 'civil' ? bucket.civilians.size > 0 : bucket.zombies.size > 0))
         return true;
     }
     return false;
@@ -57,6 +57,18 @@ export class SpatialIndex {
         for (const unit of this.buckets.get(y * this.g.n + x)?.all ?? EMPTY) units.push(unit);
     return units;
   }
+  *kindInBox(kind: 'civil' | 'zombie', minX: number, minY: number, maxX: number, maxY: number) {
+    this.queries++;
+    for (let y = Math.max(0, Math.floor(minY)); y <= Math.min(this.g.n - 1, Math.floor(maxY)); y++)
+      for (
+        let x = Math.max(0, Math.floor(minX));
+        x <= Math.min(this.g.n - 1, Math.floor(maxX));
+        x++
+      ) {
+        const bucket = this.buckets.get(y * this.g.n + x);
+        if (bucket) yield* kind === 'civil' ? bucket.civilians : bucket.zombies;
+      }
+  }
   radius(i: number, range: number): Unit[] {
     const x = i % this.g.n,
       y = Math.floor(i / this.g.n);
@@ -67,28 +79,28 @@ export class SpatialIndex {
   private add(u: Unit) {
     let bucket = this.buckets.get(u.i);
     if (!bucket) {
-      bucket = { all: new Set(), civilians: new Set(), zombies: 0 };
+      bucket = { all: new Set(), civilians: new Set(), zombies: new Set() };
       this.buckets.set(u.i, bucket);
     }
     bucket.all.add(u);
     if (u.kind === 'civil') bucket.civilians.add(u);
-    if (u.kind === 'zombie') bucket.zombies++;
+    if (u.kind === 'zombie') bucket.zombies.add(u);
   }
   changedKind(u: Unit, previous: UnitKind) {
     if (previous === u.kind) return;
     const bucket = this.buckets.get(u.i);
     if (!bucket) return;
     if (previous === 'civil') bucket.civilians.delete(u);
-    if (previous === 'zombie') bucket.zombies--;
+    if (previous === 'zombie') bucket.zombies.delete(u);
     if (u.kind === 'civil') bucket.civilians.add(u);
-    if (u.kind === 'zombie') bucket.zombies++;
+    if (u.kind === 'zombie') bucket.zombies.add(u);
   }
   move(u: Unit, i: number) {
     if (u.i === i) return;
     const bucket = this.buckets.get(u.i);
     if (bucket?.all.delete(u)) {
       bucket.civilians.delete(u);
-      if (u.kind === 'zombie') bucket.zombies--;
+      if (u.kind === 'zombie') bucket.zombies.delete(u);
       if (!bucket.all.size) this.buckets.delete(u.i);
     }
     u.i = i;

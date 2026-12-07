@@ -1,6 +1,7 @@
 import { GameSession } from '../simulation/game.ts';
 import type { DefenseKind } from '../simulation/types.ts';
 import { TYPES } from '../scenario/config.ts';
+import { Terrain } from '../world/types.ts';
 import { cloneWorld, demo } from '../world/grid.ts';
 import { startingMap } from '../maps/starting-map.ts';
 import { OverpassProvider } from '../maps/overpass.ts';
@@ -17,6 +18,20 @@ let source = startingMap(),
   selected: DefenseKind | 'erase' = 'guard',
   paused = false;
 const renderer = new CanvasRenderer(element('map', 'canvas'));
+const terrainLabel = byId('map-terrain');
+const terrainNames = {
+  [Terrain.Ground]: 'Otwarty teren',
+  [Terrain.Road]: 'Droga · szybszy ruch',
+  [Terrain.Building]: 'Budynek · przeszkoda',
+  [Terrain.Water]: 'Woda · przeszkoda',
+  [Terrain.Forest]: 'Las · wolniejszy ruch',
+  [Terrain.Wall]: 'Barykada',
+  [Terrain.Grass]: 'Trawa i zieleń',
+  [Terrain.Field]: 'Pole · wolniejszy ruch',
+  [Terrain.Developed]: 'Teren zabudowany',
+  [Terrain.Rail]: 'Tor kolejowy',
+  [Terrain.Barrier]: 'Ogrodzenie lub mur · przeszkoda',
+};
 const tactical = element('tactical', 'button');
 tactical.onclick = () => {
   renderer.tactical = !renderer.tactical;
@@ -26,10 +41,14 @@ let clock: FixedClock;
 const debug = debugOverlay(renderer);
 let hudTick = -1;
 function reset() {
-  const next = new GameSession(source, {
+  loadWorld(source);
+}
+function loadWorld(world: typeof source) {
+  const next = new GameSession(world, {
     population: Number(element('population', 'select').value),
     difficulty: Number(element('difficulty', 'select').value),
   });
+  source = world;
   setSession(next);
 }
 function setSession(next: GameSession) {
@@ -41,6 +60,7 @@ function setSession(next: GameSession) {
   element('pause', 'button').textContent = pl.pause;
   byId('result').textContent = '';
   byId('maptitle').textContent = game.g.label;
+  terrainLabel.hidden = true;
   tactical.hidden = !game.g.geography;
   byId('map-attribution').hidden = !game.g.geography;
   updateHud(game);
@@ -79,10 +99,15 @@ element('fit', 'button').onclick = () => renderer.camera.fit();
 bindCanvas(
   renderer,
   () => game.g,
-  (i) => {
-    const ok = selected === 'erase' ? game.remove(i) : game.place(selected, i);
+  (point) => {
+    const ok = selected === 'erase' ? game.removeAt(point) : game.placeAt(selected, point);
     byId('status').textContent = ok ? pl.placed : pl.invalidPlacement;
     updateHud(game);
+  },
+  (point) => {
+    const text = point && game.ground ? terrainNames[game.ground.terrain(point)] : '';
+    if (terrainLabel.textContent !== text) terrainLabel.textContent = text;
+    terrainLabel.hidden = !text;
   },
 );
 let cache: Storage | undefined;
@@ -92,14 +117,12 @@ try {
 bindMapPanel(
   new OverpassProvider(fetch, cache),
   (next) => {
-    source = next;
+    loadWorld(next);
     renderer.camera.fit();
-    reset();
   },
   () => {
-    source = demo();
+    loadWorld(demo());
     renderer.camera.fit();
-    reset();
     byId('status').textContent = pl.demo;
   },
 );
@@ -122,7 +145,7 @@ element('resume-save', 'button').onclick = () => {
     const next = GameSession.load(JSON.parse(data));
     source = cloneWorld(next.g);
     for (const object of next.objects) {
-      if (object.kind === 'wall') source.cells[object.i] = object.base;
+      if (object.kind === 'wall' && !object.point) source.cells[object.i] = object.base;
     }
     for (const [id, value] of [
       ['population', next.scenario.population],

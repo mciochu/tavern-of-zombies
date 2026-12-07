@@ -1,5 +1,5 @@
 import { BEHAVIOR } from '../scenario/config.ts';
-import type { Unit } from '../simulation/types.ts';
+import type { Motion, Unit } from '../simulation/types.ts';
 
 export class UnitRegistry {
   private nextId = 1;
@@ -7,8 +7,9 @@ export class UnitRegistry {
   get all() {
     return this.active;
   }
-  spawn(i: number) {
+  spawn(i: number, motion?: Motion) {
     this.active.push({
+      ...(motion && { motion }),
       id: this.nextId++,
       i,
       previous: i,
