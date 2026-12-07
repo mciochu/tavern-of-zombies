@@ -1,6 +1,6 @@
 # Architektura 0.2
 
-TypeScript strict, ES modules, Canvas 2D, esbuild, Node 24, HTML/CSS. Brak frameworka UI i zależności runtime; dwa narzędzia deweloperskie. Jeden kod symulacji bez DOM, czasu rzeczywistego, sieci i Math.random. Nie wprowadzamy ECS/WebGL/workerów zanim benchmark uzasadni koszt.
+TypeScript strict, ES modules, Canvas 2D, esbuild, Node 24, HTML/CSS. Brak frameworka UI i zależności runtime; narzędzia deweloperskie TypeScript, esbuild i Prettier. Jeden kod symulacji bez DOM, czasu rzeczywistego, sieci i Math.random. Nie wprowadzamy ECS/WebGL/workerów zanim benchmark uzasadni koszt.
 
 ## Kierunek zależności
 
