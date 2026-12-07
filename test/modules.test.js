@@ -29,7 +29,7 @@ test('kamera mapuje środek', () => {
 });
 test('zapytanie polskiej wsi i bezpieczne cytowanie', () => {
   const q = placeQuery('Janik');
-  assert.match(q, /ISO3166-1.*PL/);
+  assert.ok(q.includes('(48.95,13.95,55,24.3)'));
   assert.match(q, /hamlet/);
   assert.match(placeQuery('a"b'), /a\\"b/);
   assert.throws(() => placeQuery('x'));
@@ -54,4 +54,21 @@ test('provider map: odpowiedź z fixture bez sieci', async () => {
 test('provider odrzuca złą odpowiedź', async () => {
   const p = new OverpassProvider(async () => new Response('{}'));
   await assert.rejects(p.search('Janik'));
+});
+
+test('provider używa zapasowego endpointu po błędzie pierwszego', async () => {
+  const calls = [];
+  const provider = new OverpassProvider(
+    async (input) => {
+      calls.push(input.hostname);
+      assert.ok(input.searchParams.has('data'));
+      return input.hostname === 'first.example'
+        ? new Response('', { status: 503 })
+        : Response.json({ elements: [] });
+    },
+    undefined,
+    ['https://first.example/api/interpreter', 'https://second.example/api/interpreter'],
+  );
+  assert.deepEqual(await provider.search('Janik'), []);
+  assert.deepEqual(calls, ['first.example', 'second.example']);
 });

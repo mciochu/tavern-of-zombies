@@ -7,6 +7,10 @@ interface OsmResponse {
   elements: OsmElement[];
   remark?: string;
 }
+const ENDPOINTS = [
+  'https://ovp.dresel.systems/api/interpreter',
+  'https://overpass-api.de/api/interpreter',
+] as const;
 type Cache = Pick<Storage, 'getItem' | 'setItem'>;
 function decode(value: unknown): OsmResponse {
   if (
@@ -23,17 +27,17 @@ export class OverpassProvider implements MapProvider {
   private queue: Promise<unknown> = Promise.resolve();
   private readonly fetcher: typeof fetch;
   private readonly cache?: Cache;
-  private readonly endpoint: string;
+  private readonly endpoints: readonly string[];
   private readonly importer: MapImporter;
   constructor(
     fetcher: typeof fetch = fetch,
     cache?: Cache,
-    endpoint = 'https://overpass-api.de/api/interpreter',
+    endpoint: string | readonly string[] = ENDPOINTS,
     importer: MapImporter = backgroundImport,
   ) {
     this.fetcher = fetcher.bind(globalThis);
     this.cache = cache;
-    this.endpoint = endpoint;
+    this.endpoints = typeof endpoint === 'string' ? [endpoint] : [...endpoint];
     this.importer = importer;
   }
   private request(query: string): Promise<OsmResponse> {
@@ -53,18 +57,30 @@ export class OverpassProvider implements MapProvider {
     const now = Date.now();
     if (now < this.next) await new Promise((r) => setTimeout(r, this.next - now));
     this.next = Date.now() + 2500;
-    const response = await this.fetcher(this.endpoint, {
-      method: 'POST',
-      body: new URLSearchParams({ data: query }),
-      signal: AbortSignal.timeout(65000),
-    });
-    if (!response.ok) throw Error('Serwer map: HTTP ' + response.status + '. Spróbuj później.');
-    const data = decode(await response.json());
-    if (data.remark) throw Error(pl.incompleteMap);
-    try {
-      this.cache?.setItem(key, JSON.stringify({ time: Date.now(), data }));
-    } catch {}
-    return data;
+    const encoded = new URLSearchParams({ data: query });
+    let failure: unknown;
+    for (const endpoint of this.endpoints) {
+      try {
+        const url = new URL(endpoint);
+        url.search = encoded.toString();
+        const response = await this.fetcher(url, { signal: AbortSignal.timeout(24000) });
+        if (!response.ok) throw Error('Serwer map: HTTP ' + response.status + '. Spróbuj później.');
+        const data = decode(await response.json());
+        if (data.remark) throw Error(pl.incompleteMap);
+        try {
+          this.cache?.setItem(key, JSON.stringify({ time: Date.now(), data }));
+        } catch {}
+        return data;
+      } catch (error) {
+        failure = error;
+      }
+    }
+    throw new Error(
+      'Dostawcy map chwilowo nie odpowiadają. Spróbuj później lub wybierz mapę demo.',
+      {
+        cause: failure,
+      },
+    );
   }
   async search(name: string): Promise<Place[]> {
     const data = await this.request(placeQuery(name));

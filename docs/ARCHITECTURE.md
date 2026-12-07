@@ -10,7 +10,7 @@ Polecenia lokalne są walidowane i wykonywane synchronicznie na granicy kroku. L
 
 ## Świat, przeglądarka i dane
 
-`World` przechowuje wektory, raster nawigacyjny oraz opcjonalne granice geograficzne. Importer może rasteryzować jedną geometrię w różnych rozdzielczościach. `MapProvider` i `MapImporter` oddzielają źródło danych od sesji. Aktywnym źródłem jest Overpass. Import co najmniej 500 obiektów trafia do Web Workera, a bufor rastra wraca przez transfer własności. Adapter potrafi wykonać import w głównym wątku przy braku workera lub awarii.
+`World` przechowuje wektory, raster nawigacyjny oraz opcjonalne granice geograficzne. Importer może rasteryzować jedną geometrię w różnych rozdzielczościach. `MapProvider` i `MapImporter` oddzielają źródło danych od sesji. Aktywnym źródłem jest Overpass. Adapter próbuje regionalnego endpointu dla Europy, a po błędzie korzysta z endpointu zapasowego. Wyszukiwanie ogranicza zapytanie do obszaru obejmującego Polskę i skrawki krajów przygranicznych. Geometria jest pobierana według prostokąta wybranej mapy. Import co najmniej 500 obiektów trafia do Web Workera, a bufor rastra wraca przez transfer własności. Adapter potrafi wykonać import w głównym wątku przy braku workera lub awarii.
 
 Canvas 2D używa sektorów i unieważnia kafelki po lokalnych edycjach terenu. Symulacja wykonuje kroki także dla jednostek poza widokiem. Renderer płynnie interpoluje aktualną i poprzednią pozycję. Opcja `?debug=1` pokazuje granice sektorów, FPS, TPS, liczbę zapytań i czasy systemów. Zapis aktywnej rozgrywki jest lokalny dla przeglądarki.
 

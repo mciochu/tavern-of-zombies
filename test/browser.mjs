@@ -69,7 +69,7 @@ try {
           { lat: 50.9001, lon: 21.2001 },
         ],
       };
-      await page.route('**/api/interpreter', (route) =>
+      await page.route('**/api/interpreter?**', (route) =>
         route.fulfill({
           headers: { 'access-control-allow-origin': '*' },
           json: { elements: requests++ ? Array.from({ length: 501 }, () => building) : [place] },
