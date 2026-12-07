@@ -1,10 +1,21 @@
 {
   "name": "tavern-of-zombies",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
-    "test": "node --test",
-    "start": "node server.mjs"
+    "dev": "npm run build && node server.mjs",
+    "start": "node server.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.js",
+    "build": "node scripts/build.mjs",
+    "verify": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "esbuild": "0.25.12"
   }
 }

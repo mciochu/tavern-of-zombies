@@ -1,0 +1,7 @@
+export class Camera {
+ zoom=1;panX=0;panY=0;
+ fit(){this.zoom=1;this.panX=0;this.panY=0;}
+ scale(mult:number){this.zoom=Math.max(.6,Math.min(8,this.zoom*mult));}
+ transform(w:number,h:number,n:number){const s=Math.min(w,h)/n*this.zoom;return {s,x:(w-n*s)/2+this.panX,y:(h-n*s)/2+this.panY,w,h};}
+ cell(x:number,y:number,w:number,h:number,n:number){const t=this.transform(w,h,n);return {x:Math.floor((x-t.x)/t.s),y:Math.floor((y-t.y)/t.s)};}
+}

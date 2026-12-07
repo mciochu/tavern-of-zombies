@@ -1,0 +1,3 @@
+# VPS
+
+Produkcja: npm ci && npm run verify. Node 24. Wystawiaj tylko dist przez server.mjs; domyślne ścieżki /index.html, /style.css, /src/main.js. Bundel ma stabilną nazwę kompatybilną z istniejącym proxy /tavern-of-zombies/ (port publiczny 4173, backend 4176). Nie trzeba otwierać portu 4176 publicznie. Ustaw HOST=127.0.0.1 PORT=4176, jeśli proxy jest na tym samym serwerze. Wersja 0.1 uruchamiała źródła bez build; przed migracją konieczny npm ci i npm run verify, potem kontrolowane przełączenie serwera. Dotychczasowy proxy zezwala też na stare engine.js/maps.js, których bundel już nie potrzebuje. Sprawdź GET /, CSS, JS, 404 dla prywatnych plików oraz obie pozostałe gry. Zachowaj poprzedni commit/build na rollback. Nie wdrażaj bez udanego verify.

@@ -1,0 +1,12 @@
+import type {World} from '../world/types.ts';
+import type {Random} from '../core/random.ts';
+export type Phase='plan'|'run'|'end';
+export type Outcome='contained'|'timeout'|'lost';
+export type UnitKind='civil'|'zombie'|'dead'|'saved';
+export type DefenseKind='wall'|'gate'|'guard'|'heavy'|'safe';
+export interface Unit {i:number;kind:UnitKind;hp:number;panic:number;}
+export interface Defense {kind:DefenseKind;i:number;hp:number;base:number;}
+export interface DefenseSpec {cost:number;hp?:number;range?:number;damage?:number;rate?:number;}
+export interface Scenario {population:number;seed:number;difficulty:number;budget:number;maxTicks:number;}
+export interface Counts {civil:number;zombie:number;saved:number;dead:number;}
+export interface State {g:World;random:Random;scenario:Scenario;budget:number;phase:Phase;tick:number;units:Unit[];objects:Defense[];saved:number;dead:number;outcome?:Outcome;terrainRevision:number;}
