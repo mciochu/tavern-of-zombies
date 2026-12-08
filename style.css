@@ -842,3 +842,43 @@ footer {
     max-width: 45vw;
   }
 }
+
+#plan-panel {
+  position: absolute;
+  left: 10px;
+  bottom: 55px;
+  z-index: 3;
+  max-width: min(350px, 85vw);
+  padding: 10px;
+  background: #14201fee;
+  border: 1px solid #6f8a73;
+  display: grid;
+  gap: 6px;
+}
+#plan-panel div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+#plan-panel button {
+  min-height: 44px;
+  padding: 6px 9px;
+}
+#plan-panel small {
+  color: #d0dfc8;
+}
+#plan-tools {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+@media (max-height: 500px) {
+  #plan-panel {
+    bottom: 4px;
+    padding: 5px;
+    max-width: 48vw;
+    font-size: 10px;
+  }
+  #plan-panel button {
+    min-height: 32px;
+  }
+}

@@ -132,7 +132,25 @@
               <button id="fortify-finish">Zbuduj</button><button id="fortify-undo">Cofnij</button
               ><button id="fortify-cancel">Anuluj</button>
             </div>
+            <div id="vertex-actions" hidden>
+              <button id="vertex-insert">Dodaj punkt za wybranym</button
+              ><button id="vertex-remove">Usuń wybrany</button>
+            </div>
           </div>
+          <section id="plan-panel" hidden aria-label="Edycja planu">
+            <strong>Edycja planu</strong>
+            <div>
+              <button id="move-defense">Przesuń</button><button id="edit-zone">Edytuj strefę</button
+              ><button id="delete-zone">Usuń strefę</button>
+            </div>
+            <div>
+              <button id="undo-plan" title="Ctrl+Z">Cofnij</button
+              ><button id="redo-plan" title="Ctrl+Y">Ponów</button
+              ><button id="refund-plan">Wyczyść plan</button>
+            </div>
+            <small id="plan-hint">Wybierz narzędzie, następnie wskaż obiekt na mapie.</small>
+            <button id="plan-close">Zamknij</button>
+          </section>
           <div class="zoom">
             <button id="plus">+</button><button id="minus">−</button
             ><button id="fit">Dopasuj</button>
@@ -153,8 +171,8 @@
             <option value="1">×1</option>
             <option value="2">×2</option>
             <option value="4">×4</option></select
-          ><button id="reset">Restart</button><span id="result" role="status"></span
-          ><span id="live-status" role="status"></span>
+          ><button id="reset">Nowy plan</button><button id="repeat-plan">Ponów plan</button
+          ><span id="result" role="status"></span><span id="live-status" role="status"></span>
         </div>
         <section class="defense-bar" aria-labelledby="defense-title">
           <h2 id="defense-title">Rozmieszczanie obrony</h2>
@@ -163,6 +181,7 @@
           ><button id="fortify-zone">Strefa bezpieczeństwa</button
           ><button id="gate-control">Steruj bramą</button><button id="inspect">Inspekcja</button
           ><button id="erase">Usuń konstrukcję</button>
+          <button id="plan-tools" aria-expanded="false">Edytuj plan ▾</button>
         </section>
       </section>
     </main>

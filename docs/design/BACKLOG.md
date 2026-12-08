@@ -17,7 +17,7 @@ Kod bazowy: `src/simulation/game.ts`. Źródła domeny: DESIGN. Zależności: br
 | CORE-07 | P    | Walidacja snapshotów                  | Uszkodzona referencja encji lub strefy jest odrzucana.                     |
 | CORE-08 | M    | Migracje wersjonowane                 | Fixture 0.1–0.5 przechodzi udokumentowaną migrację.                        |
 | CORE-09 | M    | Dziennik zdarzeń domenowych           | Każde zakażenie, uratowanie i śmierć ma unikalne zdarzenie.                |
-| CORE-10 | P    | Stabilne ID konstrukcji               | Przesunięcie obiektu nie zmienia jego ID.                                  |
+| CORE-10 | D    | Stabilne ID konstrukcji               | Przesunięcie obiektu nie zmienia jego ID.                                  |
 | CORE-11 | M    | Jednolity rejestr konfiguracji        | Każda definicja ma ID, jednostki i walidację.                              |
 | CORE-12 | M    | Diagnostyka invariantów               | Test wykrywa zniknięcie osoby oraz ujemny budżet.                          |
 
@@ -120,7 +120,7 @@ Kod bazowy: `src/defense/zones.ts`. Źródła domeny: P1,P2,G2,DESIGN. Zależno�
 | ZONE-08 | M    | Zagnieżdżenie                | Przełamana zewnętrzna strefa nie dezaktywuje wewnętrznej.             |
 | ZONE-09 | P    | Wykrywanie zagrożenia        | Stan jest aktualny po zmianie pozycji lub infekcji w tym samym ticku. |
 | ZONE-10 | M    | Zarządzanie chronionymi      | Przebywanie w strefie nie oznacza trwałej ewakuacji.                  |
-| ZONE-11 | P    | Edycja obwodu                | Zmiana granic aktualizuje koszt, bramy i przynależność.               |
+| ZONE-11 | D    | Edycja obwodu                | Zmiana granic aktualizuje koszt, bramy i przynależność.               |
 | ZONE-12 | M    | Naprawy                      | Uszkodzony segment można przywrócić według reguł fazy.                |
 | ZONE-13 | M    | Pojemność strefy             | Przepełnienie ma jawny skutek.                                        |
 | ZONE-14 | M    | Podgląd pokrycia             | Budynki objęte obrysem są wyróżnione przed zatwierdzeniem.            |
@@ -243,9 +243,9 @@ Kod bazowy: `src/app/main.ts`. Źródła domeny: P1,P2,P3,DESIGN. Zależności: 
 | UI-02 | M    | Kategorie przygotowania     | Zakładki obrona, strefy, budynki, ewakuacja.          |
 | UI-03 | M    | Kategorie epidemii          | Zakładki dowodzenie, wsparcie i inspekcja.            |
 | UI-04 | P    | Inspektor kontekstowy       | Pokazuje aktualne parametry wybranego obiektu.        |
-| UI-05 | M    | Przesuwanie konstrukcji     | Zmiana położenia zachowuje ID i rozlicza różnicę.     |
-| UI-06 | M    | Cofnij i ponów              | Stan ekonomii i geometrii wraca dokładnie.            |
-| UI-07 | M    | Refund All                  | Przywraca plan bez podwójnego zwrotu.                 |
+| UI-05 | D    | Przesuwanie konstrukcji     | Zmiana położenia zachowuje ID i rozlicza różnicę.     |
+| UI-06 | D    | Cofnij i ponów              | Stan ekonomii i geometrii wraca dokładnie.            |
+| UI-07 | D    | Refund All                  | Przywraca plan bez podwójnego zwrotu.                 |
 | UI-08 | P    | Podgląd kosztu              | Podgląd i zatwierdzenie używają tej samej walidacji.  |
 | UI-09 | M    | Zaznaczanie grupy           | Akcje działają wyłącznie na uprawnionych obiektach.   |
 | UI-10 | M    | Skok kamery ze statystyk    | Wybrany wiersz prowadzi do istniejącej jednostki.     |
@@ -255,7 +255,7 @@ Kod bazowy: `src/app/main.ts`. Źródła domeny: P1,P2,P3,DESIGN. Zależności: 
 | UI-14 | P    | Responsywność               | Wszystkie narzędzia osiągalne przy 390×844 i 844×390. |
 | UI-15 | M    | Samouczek kontekstowy       | Brak bramy wywołuje wskazówkę.                        |
 | UI-16 | M    | Automatyczna pauza startowa | Opcja nie zmienia stanu symulacji.                    |
-| UI-17 | M    | Powtórzenie z planem        | Ponowny start odtwarza zatwierdzony plan.             |
+| UI-17 | D    | Powtórzenie z planem        | Ponowny start odtwarza zatwierdzony plan.             |
 
 ## PROG · etap 06
 

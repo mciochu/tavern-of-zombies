@@ -1,10 +1,12 @@
+import { PlanHistory, capturePlan } from './plan-history.ts';
+import { moveDefense, moveError, refundPlan } from '../defense/plan-edit.ts';
 import { rng, pick } from '../core/random.ts';
 import { BEHAVIOR, scenario } from '../scenario/config.ts';
 import { pass, neighbors, cloneWorld } from '../world/grid.ts';
 import { Terrain } from '../world/types.ts';
 import { Ground, positionCell, unitPosition } from '../world/surface.ts';
 import type { Point, World } from '../world/types.ts';
-import { buildFortification, planFortification } from '../defense/zones.ts';
+import { buildFortification, planFortification, editFortification } from '../defense/zones.ts';
 import {
   place,
   remove,
@@ -40,6 +42,13 @@ export class GameSession implements State {
   readonly events = new Events();
   private readonly registry = new UnitRegistry();
   private readonly history: CommandEntry[] = [];
+  private readonly planHistory = new PlanHistory();
+  get canUndo() {
+    return this.phase === 'plan' && this.planHistory.canUndo;
+  }
+  get canRedo() {
+    return this.phase === 'plan' && this.planHistory.canRedo;
+  }
   private navigation?: NavigationState;
   private running = false;
   private closed = false;
@@ -79,6 +88,7 @@ export class GameSession implements State {
       this.objects = restored.objects;
       this.nextDefenseId = restored.nextDefenseId;
       this.nextZoneId = restored.nextZoneId;
+      this.planHistory.load(restored.planHistory);
       this.zones = restored.zones;
       this.ground?.updateWalls(this.objects);
       if (this.ground) {
@@ -229,8 +239,38 @@ export class GameSession implements State {
       const error = placementError(this, input.kind, input.i, input.point);
       if (error) return reject(error);
     }
+    if (
+      (input.type === 'undoPlan' && !this.canUndo) ||
+      (input.type === 'redoPlan' && !this.canRedo)
+    )
+      return reject('rejected', 'Brak zmian do cofnięcia lub ponowienia.');
+    if (input.type === 'moveDefense') {
+      const object = this.objects.find((o) => o.id === input.id);
+      if (!object) return reject('missingObject');
+      const error = moveError(this, object, input.destination, input.player);
+      if (error) return reject(error);
+    }
+    if (input.type === 'editZone') {
+      if (!this.zones?.some((z) => z.id === input.id)) return reject('missingObject');
+      if (
+        this.objects.some(
+          (o) => o.zoneId === input.id && (o.owner ?? LOCAL_PLAYER) !== input.player,
+        )
+      )
+        return reject('forbidden');
+      const plan = planFortification(this, input.points, true, input.id);
+      if (plan.error)
+        return reject(
+          (plan.netCost ?? 0) > this.budget ? 'insufficientFunds' : 'rejected',
+          plan.error,
+        );
+    }
     let affected: Defense | undefined;
-    if (input.type === 'removeDefense' || input.type === 'toggleGateId')
+    if (
+      input.type === 'removeDefense' ||
+      input.type === 'toggleGateId' ||
+      input.type === 'moveDefense'
+    )
       affected = this.objects.find((o) => o.id === input.id);
     else if (input.type === 'remove')
       affected = this.ground
@@ -255,6 +295,7 @@ export class GameSession implements State {
       input.type === 'removeZone'
         ? this.objects.filter((o) => o.zoneId === input.id).map((o) => o.id)
         : [];
+    const oldIds = new Set(this.objects.map((o) => o.id));
     if (!this.applyCommand(input)) {
       if (input.type === 'fortify') {
         const plan = planFortification(this, input.points, input.zone);
@@ -268,7 +309,14 @@ export class GameSession implements State {
       ...(affected ? [affected.id] : []),
       ...this.objects.filter((o) => o.id >= firstNewId).map((o) => o.id),
     ];
-    return { ok: true, actualCost: before - this.budget, affectedIds };
+    if (['undoPlan', 'redoPlan', 'refundPlan', 'editZone'].includes(input.type)) {
+      for (const id of oldIds) if (!this.objects.some((o) => o.id === id)) affectedIds.push(id);
+      if (input.type === 'editZone')
+        affectedIds.push(...this.objects.filter((o) => o.zoneId === input.id).map((o) => o.id));
+      if (input.type === 'undoPlan' || input.type === 'redoPlan')
+        affectedIds.push(...this.objects.map((o) => o.id));
+    }
+    return { ok: true, actualCost: before - this.budget, affectedIds: [...new Set(affectedIds)] };
   }
   private applyCommand(input: unknown): boolean {
     if (this.closed || this.running || !isCommand(input) || input.player !== LOCAL_PLAYER)
@@ -282,8 +330,44 @@ export class GameSession implements State {
         (!this.ground?.inside(input.point) || positionCell(this.g, input.point) !== input.i)
       )
         return false;
+      const before =
+        this.phase === 'plan' && !['start', 'undoPlan', 'redoPlan'].includes(input.type)
+          ? capturePlan(this)
+          : undefined;
       let command: Command;
       switch (input.type) {
+        case 'moveDefense': {
+          const object = this.objects.find((o) => o.id === input.id);
+          if (!object || !moveDefense(this, object, input.destination, player)) return false;
+          command = {
+            type: 'moveDefense',
+            id: input.id,
+            destination: [...input.destination],
+            player,
+          };
+          break;
+        }
+        case 'editZone':
+          if (!editFortification(this, input.id, input.points, player)) return false;
+          command = {
+            type: 'editZone',
+            id: input.id,
+            points: input.points.map((p) => [...p]),
+            player,
+          };
+          break;
+        case 'undoPlan':
+        case 'redoPlan':
+          if (
+            !(input.type === 'undoPlan' ? this.planHistory.undo(this) : this.planHistory.redo(this))
+          )
+            return false;
+          command = { type: input.type, player };
+          break;
+        case 'refundPlan':
+          if (!refundPlan(this, player)) return false;
+          command = { type: 'refundPlan', player };
+          break;
         case 'fortify':
           if (!buildFortification(this, input.points, input.zone, player)) return false;
           command = {
@@ -322,6 +406,7 @@ export class GameSession implements State {
           break;
         case 'start':
           if (!this.begin()) return false;
+          this.planHistory.clear();
           command = { type: 'start', player };
           break;
         case 'place':
@@ -351,6 +436,7 @@ export class GameSession implements State {
           break;
         }
       }
+      if (before) this.planHistory.record(before);
       const entry = { tick: this.tick, sequence: this.history.length, command };
       this.history.push(entry);
       this.events.publish({ type: 'command', entry });
@@ -422,6 +508,7 @@ export class GameSession implements State {
     if (this.closed) throw new Error('Sesja została zamknięta');
     const { cells, ...world } = this.g;
     const navigation = this.navigation;
+    const planHistory = this.phase === 'plan' ? this.planHistory.snapshot() : undefined;
     return {
       version: 1,
       world: { ...structuredClone(world), cells: Array.from(cells) },
@@ -433,6 +520,7 @@ export class GameSession implements State {
       objects: structuredClone(this.objects),
       nextDefenseId: this.nextDefenseId,
       nextZoneId: this.nextZoneId,
+      ...(planHistory ? { planHistory } : {}),
       ...(this.zones ? { zones: structuredClone(this.zones) } : {}),
       saved: this.saved,
       dead: this.dead,
@@ -461,6 +549,11 @@ export class GameSession implements State {
       snapshot.scenario,
       snapshot,
     );
+  }
+  repeatPlan(world: World) {
+    const first = this.history.findIndex((e) => e.command.type === 'start');
+    if (first < 0 || this.phase === 'plan') throw Error('Brak zatwierdzonego planu');
+    return GameSession.replay(world, this.scenario, this.history.slice(0, first), 0);
   }
   static replay(
     world: World,

@@ -44,32 +44,53 @@ export function planFortification(
   s: State,
   points: Point[],
   zone: boolean,
-): { objects: Omit<Defense, 'id'>[]; cost: number; target?: Point; error?: string } {
+  editId?: number,
+): {
+  objects: Omit<Defense, 'id'>[];
+  cost: number;
+  target?: Point;
+  error?: string;
+  netCost?: number;
+} {
   const fail = (error: string) => ({ objects: [], cost: 0, error });
   const ground = s.ground;
   if (!ground || s.phase !== 'plan')
     return fail('Budowa odcinków wymaga mapy rzeczywistej i fazy przygotowania.');
-  if (zone ? !simplePolygon(points) || (s.zones?.length ?? 0) >= MAX_ZONES : points.length !== 2)
+  if (
+    zone
+      ? !simplePolygon(points) || (s.zones?.filter((z) => z.id !== editId).length ?? 0) >= MAX_ZONES
+      : points.length !== 2
+  )
     return fail('Nieprawidłowy obrys lub osiągnięty limit stref.');
   if (!points.every((p) => ground.inside(p))) return fail('Obrys poza mapą.');
+  const old = editId === undefined ? [] : s.objects.filter((o) => o.zoneId === editId);
+  const ignored = new Set(old.map((o) => o.id));
+  const credit = old.reduce((sum, o) => sum + TYPES[o.kind].cost, 0);
   const metres = ground.metres,
     objects: Omit<Defense, 'id'>[] = [];
-  const id = zone ? s.nextZoneId : undefined;
+  const id = zone ? (editId ?? s.nextZoneId) : undefined;
   const count = zone ? points.length : 1;
   if (zone && polygonArea(points) * metres * metres < 100)
     return fail('Strefa musi mieć co najmniej 100 m².');
   if (
     zone &&
-    (s.zones ?? []).some(
-      (z) =>
-        z.points.some((p) => polygon(points, ...p)) ||
-        points.some((p) => polygon(z.points, ...p)) ||
-        points.some((p, i) =>
-          z.points.some((q, j) =>
-            intersects(p, points[(i + 1) % points.length], q, z.points[(j + 1) % z.points.length]),
+    (s.zones ?? [])
+      .filter((z) => z.id !== editId)
+      .some(
+        (z) =>
+          z.points.some((p) => polygon(points, ...p)) ||
+          points.some((p) => polygon(z.points, ...p)) ||
+          points.some((p, i) =>
+            z.points.some((q, j) =>
+              intersects(
+                p,
+                points[(i + 1) % points.length],
+                q,
+                z.points[(j + 1) % z.points.length],
+              ),
+            ),
           ),
-        ),
-    )
+      )
   )
     return fail('Strefy nie mogą się nakładać.');
   for (let i = 0; i < count; i++) {
@@ -83,8 +104,10 @@ export function planFortification(
       const point: Point = [a[0] + ((b[0] - a[0]) * k) / steps, a[1] + ((b[1] - a[1]) * k) / steps];
       const kind = zone && i === 0 && k === Math.floor(steps / 2) ? 'gate' : 'wall';
       if (
-        !ground.room(point, 2.4 / metres) ||
-        s.objects.some((o) => gap(point, defensePosition(s.g, o)) < 4.8 / metres) ||
+        !ground.room(point, 2.4 / metres, ignored) ||
+        s.objects.some(
+          (o) => !ignored.has(o.id) && gap(point, defensePosition(s.g, o)) < 4.8 / metres,
+        ) ||
         s.units.some((u) => gap(point, u.motion?.point ?? unitPosition(s.g, u.i)) <= 2.4 / metres)
       )
         return fail('Obrys przecina przeszkodę, konstrukcję lub jednostkę.');
@@ -100,14 +123,15 @@ export function planFortification(
     }
   }
   const cost = objects.reduce((sum, o) => sum + TYPES[o.kind].cost, 0);
-  if (cost > s.budget) return { objects, cost, error: 'Brak środków.' };
+  if (cost > s.budget + credit)
+    return { objects, cost, netCost: cost - credit, error: 'Brak środków.' };
   let target: Point | undefined;
   if (zone) {
     const gate = objects.find((o) => o.kind === 'gate')!;
     const approach = gateApproach(points, gate.point!, metres);
     if (
       !approach ||
-      !ground.clear(approach.outside, approach.inside) ||
+      !ground.clear(approach.outside, approach.inside, true, true, ignored) ||
       objects.some(
         (o) =>
           o.kind === 'wall' &&
@@ -130,12 +154,12 @@ export function planFortification(
     target = candidates.find(
       (p) =>
         polygon(points, ...p) &&
-        ground.room(p, 1 / metres) &&
+        ground.room(p, 1 / metres, ignored) &&
         objects.every((o) => gap(p, o.point!) > 4 / metres),
     );
     if (!target) return fail('Brak dostępnego miejsca wewnątrz strefy.');
   }
-  return { objects, cost, target };
+  return { objects, cost, target, netCost: cost - credit };
 }
 export function buildFortification(s: State, points: Point[], zone: boolean, player: number) {
   const plan = planFortification(s, points, zone);
@@ -196,4 +220,40 @@ function gateApproach(points: Point[], point: Point, metres: number) {
   if (!polygon(points, ...inside)) [inside, outside] = [outside, inside];
   if (!polygon(points, ...inside) || polygon(points, ...outside)) return;
   return { inside, outside, point };
+}
+
+export function editFortification(s: State, id: number, points: Point[], player: number) {
+  const z = s.zones?.find((z) => z.id === id);
+  if (!z) return false;
+  const old = s.objects.filter((o) => o.zoneId === id);
+  if (old.some((o) => (o.owner ?? 1) !== player)) return false;
+  const plan = planFortification(s, points, true, id);
+  if (plan.error) return false;
+  // Keep the gate ID and unchanged wall IDs. Changed segments are replaced,
+  // never reusing an unrelated retired identifier.
+  const used = new Set<number>();
+  const objects = plan.objects.map((o) => {
+    const same = old.find(
+      (p) =>
+        !used.has(p.id) &&
+        p.kind === o.kind &&
+        (o.kind === 'gate' || gap(p.point!, o.point!) < 1e-8),
+    );
+    if (same) used.add(same.id);
+    return { ...o, id: same?.id ?? s.nextDefenseId++, owner: player };
+  });
+  // A newly edited gate is open; preserve a closed gate only when its position
+  // remains exactly the same (and the placement validator checks occupancy).
+  const previousGate = old.find((o) => o.kind === 'gate'),
+    gate = objects.find((o) => o.kind === 'gate')!;
+  if (previousGate?.open === false && gap(previousGate.point!, gate.point!) < 1e-8)
+    gate.open = false;
+  s.objects = [...s.objects.filter((o) => o.zoneId !== id), ...objects];
+  z.points = points.map((p) => [...p]);
+  z.target = plan.target!;
+  z.segments = objects.length;
+  s.budget -= plan.netCost!;
+  s.ground!.updateWalls(s.objects);
+  s.terrainRevision++;
+  return true;
 }

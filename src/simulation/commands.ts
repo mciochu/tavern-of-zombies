@@ -8,6 +8,9 @@ type CommandPayload =
   | { type: 'toggleGate'; i: number; point?: Point }
   | { type: 'fortify'; points: Point[]; zone: boolean }
   | { type: 'removeDefense' | 'toggleGateId' | 'removeZone'; id: number }
+  | { type: 'moveDefense'; id: number; destination: Point }
+  | { type: 'editZone'; id: number; points: Point[] }
+  | { type: 'undoPlan' | 'redoPlan' | 'refundPlan' }
   | { type: 'start' };
 
 export const LOCAL_PLAYER = 1;
@@ -37,7 +40,25 @@ export function isCommand(input: unknown): input is Command {
   if (typeof input !== 'object' || input === null) return false;
   const properties = input as Record<string, unknown>;
   if (!Number.isSafeInteger(properties.player) || Number(properties.player) < 1) return false;
-  if (properties.type === 'start') return true;
+  if (['start', 'undoPlan', 'redoPlan', 'refundPlan'].includes(String(properties.type)))
+    return true;
+  if (properties.type === 'moveDefense')
+    return (
+      Number.isSafeInteger(properties.id) &&
+      Number(properties.id) > 0 &&
+      Array.isArray(properties.destination) &&
+      properties.destination.length === 2 &&
+      properties.destination.every(Number.isFinite)
+    );
+  if (properties.type === 'editZone')
+    return (
+      Number.isSafeInteger(properties.id) &&
+      Number(properties.id) > 0 &&
+      Array.isArray(properties.points) &&
+      properties.points.length >= 3 &&
+      properties.points.length <= 12 &&
+      properties.points.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite))
+    );
   if (
     properties.type === 'removeDefense' ||
     properties.type === 'toggleGateId' ||

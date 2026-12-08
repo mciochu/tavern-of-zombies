@@ -100,6 +100,33 @@ try {
       .locator('#map')
       .click({ position: { x: bounds.width / 2, y: (bounds.height - side) / 2 + side * 0.09 } });
     assert.equal(await page.locator('#budget').textContent(), '915');
+    await page.locator('#plan-tools').click();
+    await page.locator('#undo-plan').click();
+    assert.equal(await page.locator('#budget').textContent(), '1000');
+    await page.locator('#redo-plan').click();
+    assert.equal(await page.locator('#budget').textContent(), '915');
+    await page.locator('#plan-close').click();
+    if (viewport.width === 1440) {
+      await page.locator('#plan-tools').click();
+      await page.locator('#move-defense').click();
+      const p = { x: bounds.width / 2, y: (bounds.height - side) / 2 + side * 0.09 };
+      await page.locator('#map').click({ position: p });
+      await page.locator('#map').click({ position: { x: p.x + 10, y: p.y } });
+      assert.match(await page.locator('#status').textContent(), /Przesunięto/);
+      assert.equal(await page.locator('#budget').textContent(), '915');
+      await page.keyboard.press('Control+z');
+      assert.match(await page.locator('#status').textContent(), /Cofnięto/);
+      await page.keyboard.press('Control+y');
+      assert.match(await page.locator('#status').textContent(), /Ponowiono/);
+    }
+    await page.locator('#plan-tools').click();
+    page.once('dialog', (d) => d.accept());
+    await page.locator('#refund-plan').click();
+    assert.equal(await page.locator('#budget').textContent(), '1000');
+    await page.locator('#undo-plan').click();
+    assert.equal(await page.locator('#budget').textContent(), '915');
+    await page.locator('#plan-close').click();
+    console.log('Edycja planu: undo, redo, zwrot OK');
 
     if (viewport.width === 1440) {
       const world = startingMap(),
@@ -135,8 +162,19 @@ try {
       assert.match(await page.locator('#status').textContent(), /Brama zamknięta/);
       await page.locator('#map').click({ position: screen(gate.point) });
       assert.match(await page.locator('#status').textContent(), /Brama otwarta/);
+      await page.locator('#plan-tools').click();
+      await page.locator('#edit-zone').click();
+      await page.locator('#map').click({ position: screen(plan.target) });
+      await page.locator('#map').click({ position: screen(points[2]) });
+      await page
+        .locator('#map')
+        .click({ position: screen([points[2][0] + 0.1, points[2][1] + 0.1]) });
+      assert.match(await page.locator('#fortify-status').textContent(), /Zmiana kosztu/);
+      await page.locator('#fortify-finish').click();
+      assert.match(await page.locator('#status').textContent(), /Zmieniono obwód/);
+      await page.keyboard.press('Control+z');
       await page.locator('#inspect').click();
-      console.log('Strefa wielokątowa i otwieranie/zamykanie bramy OK');
+      console.log('Strefa wielokątowa, brama i edycja obwodu OK');
     }
 
     assert.equal(await page.locator('#civil').textContent(), '650');

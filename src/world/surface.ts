@@ -235,9 +235,10 @@ export class Ground {
           ? 0.85
           : 1;
   }
-  private wallHit(edge: Edge) {
+  private wallHit(edge: Edge, ignored?: ReadonlySet<number>) {
     for (const key of this.keys(boundsOf(edge, 0))) {
       for (const wall of this.wallBins.get(key) ?? []) {
+        if (ignored?.has(wall.id)) continue;
         const centre = defensePosition(this.world, wall),
           radius = wall.point ? 2.4 / this.metres : 0.5;
         if (distance2(...centre, edge) <= radius * radius) return true;
@@ -245,7 +246,13 @@ export class Ground {
     }
     return false;
   }
-  clear(from: Point, to: Point, includeWalls = true, blockWater = true) {
+  clear(
+    from: Point,
+    to: Point,
+    includeWalls = true,
+    blockWater = true,
+    ignored?: ReadonlySet<number>,
+  ) {
     if (!this.inside(from) || !this.inside(to)) return false;
     const bounds: Box = [
       Math.min(from[0], to[0]),
@@ -287,13 +294,13 @@ export class Ground {
         if (!this.walkable(point)) return false;
       }
     }
-    return !includeWalls || !this.wallHit(edge);
+    return !includeWalls || !this.wallHit(edge, ignored);
   }
   lineOfSight(from: Point, to: Point) {
     return this.clear(from, to, true, false);
   }
-  room(point: Point, radius: number) {
-    if (!this.traversable(point)) return false;
+  room(point: Point, radius: number, ignored?: ReadonlySet<number>) {
+    if (!this.traversable(point, ignored)) return false;
     const [x, y] = point;
     return [
       [x - radius, y],
@@ -304,7 +311,7 @@ export class Ground {
       [x - radius * 0.707, y + radius * 0.707],
       [x + radius * 0.707, y - radius * 0.707],
       [x + radius * 0.707, y + radius * 0.707],
-    ].every(([a, b]) => this.clear(point, [a, b]));
+    ].every(([a, b]) => this.clear(point, [a, b], true, true, ignored));
   }
   private walkable([x, y]: Point) {
     let water = false,
@@ -319,7 +326,7 @@ export class Ground {
     }
     return !water || bridge;
   }
-  traversable(point: Point) {
-    return this.inside(point) && this.walkable(point) && !this.wallHit([point, point]);
+  traversable(point: Point, ignored?: ReadonlySet<number>) {
+    return this.inside(point) && this.walkable(point) && !this.wallHit([point, point], ignored);
   }
 }

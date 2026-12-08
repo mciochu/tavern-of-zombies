@@ -92,7 +92,7 @@
   {
     "id": "CORE-10",
     "stage": "01",
-    "status": "P",
+    "status": "D",
     "title": "Stabilne ID konstrukcji",
     "accept": "Przesunięcie obiektu nie zmienia jego ID.",
     "path": "src/simulation/game.ts",
@@ -772,7 +772,7 @@
   {
     "id": "ZONE-11",
     "stage": "03",
-    "status": "P",
+    "status": "D",
     "title": "Edycja obwodu",
     "accept": "Zmiana granic aktualizuje koszt, bramy i przynależność.",
     "path": "src/defense/zones.ts",
@@ -1512,7 +1512,7 @@
   {
     "id": "UI-05",
     "stage": "01",
-    "status": "M",
+    "status": "D",
     "title": "Przesuwanie konstrukcji",
     "accept": "Zmiana położenia zachowuje ID i rozlicza różnicę.",
     "path": "src/app/main.ts",
@@ -1522,7 +1522,7 @@
   {
     "id": "UI-06",
     "stage": "01",
-    "status": "M",
+    "status": "D",
     "title": "Cofnij i ponów",
     "accept": "Stan ekonomii i geometrii wraca dokładnie.",
     "path": "src/app/main.ts",
@@ -1532,7 +1532,7 @@
   {
     "id": "UI-07",
     "stage": "01",
-    "status": "M",
+    "status": "D",
     "title": "Refund All",
     "accept": "Przywraca plan bez podwójnego zwrotu.",
     "path": "src/app/main.ts",
@@ -1632,7 +1632,7 @@
   {
     "id": "UI-17",
     "stage": "01",
-    "status": "M",
+    "status": "D",
     "title": "Powtórzenie z planem",
     "accept": "Ponowny start odtwarza zatwierdzony plan.",
     "path": "src/app/main.ts",

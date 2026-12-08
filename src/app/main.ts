@@ -1,3 +1,5 @@
+import { moveError } from '../defense/plan-edit.ts';
+import { polygon } from '../world/polygon.ts';
 import { planFortification } from '../defense/zones.ts';
 import type { Point } from '../world/types.ts';
 import { Minimap } from '../render/overlays/minimap.ts';
@@ -26,7 +28,17 @@ import { bindMapPanel } from '../ui/map-panel.ts';
 import { updateHud } from '../ui/hud.ts';
 import { debugOverlay } from '../ui/debug.ts';
 import { pl } from '../i18n/pl.ts';
-type Tool = DefenseKind | 'erase' | 'inspect' | 'line' | 'zone' | 'gateControl';
+type Tool =
+  | DefenseKind
+  | 'erase'
+  | 'inspect'
+  | 'line'
+  | 'zone'
+  | 'gateControl'
+  | 'move'
+  | 'editZone'
+  | 'deleteZone';
+let moveId: number | undefined, editId: number | undefined, vertex: number | undefined;
 let draft: Point[] = [];
 let draftPlan: ReturnType<typeof planFortification> | undefined;
 let source = startingMap(),
@@ -127,7 +139,9 @@ function loadWorld(world: typeof source) {
 function setSession(next: GameSession) {
   game?.close();
   game = next;
-  if (selected === 'line' || selected === 'zone') choose('inspect');
+  byId('plan-panel').hidden = true;
+  byId('plan-tools').setAttribute('aria-expanded', 'false');
+  if (['line', 'zone', 'move', 'editZone', 'deleteZone'].includes(selected)) choose('inspect');
   renderer.effects.clear();
   renderer.preview = undefined;
   renderer.hover = undefined;
@@ -153,26 +167,46 @@ function setSession(next: GameSession) {
   updateHud(game);
 }
 function updateDraft(point?: Point) {
-  const active = selected === 'line' || selected === 'zone';
+  const active =
+    selected === 'line' || selected === 'zone' || (selected === 'editZone' && editId !== undefined);
   byId('fortify-panel').hidden = !active;
   if (!active) {
     renderer.draft = undefined;
     return;
   }
-  const zone = selected === 'zone',
-    points = point && draft.length < (zone ? 12 : 2) ? [...draft, point] : draft;
+  const editing = selected === 'editZone';
+  byId('vertex-actions').hidden = !editing;
+  element('vertex-insert', 'button').disabled = vertex === undefined || draft.length >= 12;
+  element('vertex-remove', 'button').disabled = vertex === undefined || draft.length <= 3;
+  const zone = selected === 'zone' || editing,
+    points =
+      editing && point && vertex !== undefined
+        ? draft.map((p, i) => (i === vertex ? point : p))
+        : point && !editing && draft.length < (zone ? 12 : 2)
+          ? [...draft, point]
+          : draft;
   const complete = zone ? draft.length >= 3 : draft.length === 2;
   const plan = complete
     ? point
-      ? draftPlan
-      : (draftPlan = planFortification(game, draft, zone))
+      ? editing && vertex !== undefined
+        ? planFortification(game, points, zone, editId)
+        : draftPlan
+      : (draftPlan = planFortification(game, draft, zone, editing ? editId : undefined))
     : undefined;
-  renderer.draft = { points: complete ? draft : points, zone, valid: !plan?.error };
-  byId('fortify-title').textContent = zone ? 'Strefa bezpieczeństwa' : 'Linia barykad';
+  renderer.draft = {
+    points: editing ? points : complete ? draft : points,
+    zone,
+    valid: !plan?.error,
+  };
+  byId('fortify-title').textContent = editing
+    ? 'Edycja obwodu — wskaż wierzchołek i nową pozycję'
+    : zone
+      ? 'Strefa bezpieczeństwa'
+      : 'Linia barykad';
   byId('fortify-status').textContent = plan
     ? (plan.error ??
-      'Koszt ' +
-        plan.cost +
+      (editing ? 'Zmiana kosztu ' : 'Koszt ') +
+        (editing ? plan.netCost : plan.cost) +
         ' · ' +
         plan.objects.length +
         ' segmentów' +
@@ -180,11 +214,14 @@ function updateDraft(point?: Point) {
     : zone
       ? 'Wskaż 3–12 wierzchołków obwodu. Pierwszy bok zawiera bramę.'
       : 'Wskaż początek i koniec odcinka.';
-  element('fortify-finish', 'button').disabled = !complete || !!plan?.error;
-  element('fortify-undo', 'button').disabled = !draft.length;
+  element('fortify-finish', 'button').disabled =
+    !complete || !!plan?.error || (editing && vertex !== undefined);
+  element('fortify-undo', 'button').disabled = editing || !draft.length;
+  element('fortify-finish', 'button').textContent = editing ? 'Zatwierdź' : 'Zbuduj';
 }
 function choose(k: Tool) {
   selected = k;
+  moveId = editId = vertex = undefined;
   draft = [];
   draftPlan = undefined;
   updateDraft();
@@ -211,7 +248,8 @@ choose(selected);
 element('erase', 'button').onclick = () => choose('erase');
 element('start', 'button').onclick = () => {
   if (game.start()) {
-    if (selected === 'line' || selected === 'zone') choose('gateControl');
+    if (['line', 'zone', 'move', 'editZone', 'deleteZone'].includes(selected))
+      choose('gateControl');
     paused = false;
     updateHud(game);
   }
@@ -221,6 +259,17 @@ element('pause', 'button').onclick = () => {
   element('pause', 'button').textContent = paused ? pl.resume : pl.pause;
 };
 element('reset', 'button').onclick = reset;
+element('repeat-plan', 'button').onclick = () => {
+  if (!window.confirm('Powtórzyć operację z zatwierdzonym planem i tym samym seedem?')) return;
+  try {
+    const next = game.repeatPlan(source);
+    setSession(next);
+    choose('inspect');
+    byId('status').textContent = 'Przywrócono zatwierdzony plan operacji.';
+  } catch {
+    byId('status').textContent = 'Nie można odtworzyć planu z historii tego zapisu.';
+  }
+};
 element('population', 'select').onchange = reset;
 element('difficulty', 'select').onchange = reset;
 element('plus', 'button').onclick = () => renderer.camera.scale(1.25);
@@ -247,6 +296,81 @@ bindCanvas(
   renderer,
   () => game.g,
   (point) => {
+    if (selected === 'move') {
+      if (!moveId) {
+        const o = game.ground
+          ? findAt(game, point)
+          : game.objects.find((o) => o.i === positionCell(game.g, point));
+        if (!o) {
+          byId('status').textContent = 'Wskaż konstrukcję.';
+          return;
+        }
+        if (o.zoneId !== undefined) {
+          byId('status').textContent = 'Użyj edycji całej strefy.';
+          return;
+        }
+        moveId = o.id;
+        byId('status').textContent = 'Wskaż nowe miejsce konstrukcji.';
+        return;
+      }
+      const result = game.execute({
+        type: 'moveDefense',
+        id: moveId,
+        destination: point,
+        player: 1,
+      });
+      byId('status').textContent = commandMessage(
+        result,
+        'Przesunięto konstrukcję bez dodatkowego kosztu.',
+      );
+      if (result.ok) {
+        choose('inspect');
+        updateHud(game);
+      }
+      return;
+    }
+    if (selected === 'editZone' || selected === 'deleteZone') {
+      if (editId === undefined) {
+        const id = findAt(game, point)?.zoneId;
+        const zone =
+          game.zones?.find((z) => z.id === id) ??
+          game.zones?.find((z) => polygon(z.points, ...point));
+        if (!zone) {
+          byId('status').textContent = 'Wskaż strefę.';
+          return;
+        }
+        if (selected === 'deleteZone') {
+          if (window.confirm('Usunąć cały obwód i zwrócić koszt?')) {
+            const result = game.execute({ type: 'removeZone', id: zone.id, player: 1 });
+            byId('status').textContent = commandMessage(result, 'Usunięto strefę.');
+            choose('inspect');
+            updateHud(game);
+          }
+          return;
+        }
+        editId = zone.id;
+        draft = zone.points.map((p) => [...p]);
+        updateDraft();
+        return;
+      }
+      if (vertex === undefined) {
+        let best = Infinity;
+        for (const [i, p] of draft.entries()) {
+          const d = Math.hypot(p[0] - point[0], p[1] - point[1]);
+          if (d < best) {
+            best = d;
+            vertex = i;
+          }
+        }
+        byId('status').textContent = 'Wskaż nową pozycję wierzchołka lub wybierz jego edycję.';
+        updateDraft();
+        return;
+      }
+      draft[vertex] = point;
+      vertex = undefined;
+      updateDraft();
+      return;
+    }
     if (selected === 'gateControl') {
       const gate = gateAt(game, point);
       const result = gate
@@ -298,7 +422,11 @@ bindCanvas(
   (point) => {
     renderer.hover = point;
     renderer.preview = undefined;
-    if (selected === 'line' || selected === 'zone') updateDraft(point);
+    if (selected === 'line' || selected === 'zone' || selected === 'editZone') updateDraft(point);
+    if (selected === 'move' && moveId && point) {
+      const o = game.objects.find((o) => o.id === moveId);
+      if (o) renderer.preview = { point, kind: o.kind, valid: !moveError(game, o, point, 1) };
+    }
     if (
       point &&
       selected !== 'erase' &&
@@ -306,6 +434,9 @@ bindCanvas(
       selected !== 'line' &&
       selected !== 'zone' &&
       selected !== 'gateControl' &&
+      selected !== 'move' &&
+      selected !== 'editZone' &&
+      selected !== 'deleteZone' &&
       game.phase === 'plan'
     ) {
       const valid = !placementError(
@@ -430,9 +561,32 @@ element('fortify-undo', 'button').onclick = () => {
   draft.pop();
   updateDraft();
 };
+element('vertex-insert', 'button').onclick = () => {
+  if (selected !== 'editZone' || vertex === undefined || draft.length >= 12) return;
+  const a = draft[vertex],
+    b = draft[(vertex + 1) % draft.length];
+  draft.splice(vertex + 1, 0, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+  vertex = undefined;
+  updateDraft();
+};
+element('vertex-remove', 'button').onclick = () => {
+  if (selected !== 'editZone' || vertex === undefined || draft.length <= 3) return;
+  draft.splice(vertex, 1);
+  vertex = undefined;
+  updateDraft();
+};
 element('fortify-cancel', 'button').onclick = () => choose('inspect');
 element('fortify-finish', 'button').onclick = () => {
-  if (selected !== 'line' && selected !== 'zone') return;
+  if (selected !== 'line' && selected !== 'zone' && selected !== 'editZone') return;
+  if (selected === 'editZone') {
+    const result = game.execute({ type: 'editZone', id: editId, points: draft, player: 1 });
+    byId('status').textContent = commandMessage(result, 'Zmieniono obwód strefy.');
+    if (result.ok) {
+      choose('inspect');
+      updateHud(game);
+    }
+    return;
+  }
   if (game.fortify(draft, selected === 'zone')) {
     byId('status').textContent =
       selected === 'zone'
@@ -441,6 +595,43 @@ element('fortify-finish', 'button').onclick = () => {
     choose('inspect');
     updateHud(game);
   } else updateDraft();
+};
+function showPlanPanel(show: boolean) {
+  byId('plan-panel').hidden = !show;
+  byId('plan-tools').setAttribute('aria-expanded', String(show));
+}
+element('plan-tools', 'button').onclick = () => showPlanPanel(byId('plan-panel').hidden);
+element('plan-close', 'button').onclick = () => showPlanPanel(false);
+for (const [id, tool] of [
+  ['move-defense', 'move'],
+  ['edit-zone', 'editZone'],
+  ['delete-zone', 'deleteZone'],
+] as const) {
+  element(id, 'button').onclick = () => {
+    choose(tool);
+    showPlanPanel(false);
+    byId('status').textContent =
+      tool === 'move' ? 'Wskaż konstrukcję do przesunięcia.' : 'Wskaż strefę na mapie.';
+  };
+}
+function planAction(type: 'undoPlan' | 'redoPlan' | 'refundPlan') {
+  const result = game.execute({ type, player: 1 });
+  byId('status').textContent = commandMessage(
+    result,
+    type === 'undoPlan'
+      ? 'Cofnięto zmianę.'
+      : type === 'redoPlan'
+        ? 'Ponowiono zmianę.'
+        : 'Wyczyszczono plan obrony.',
+  );
+  if (result.ok) choose('inspect');
+  updateHud(game);
+}
+element('undo-plan', 'button').onclick = () => planAction('undoPlan');
+element('redo-plan', 'button').onclick = () => planAction('redoPlan');
+element('refund-plan', 'button').onclick = () => {
+  if (window.confirm('Usunąć wszystkie konstrukcje i zwrócić koszt? Mapa i zapisy pozostaną.'))
+    planAction('refundPlan');
 };
 renderer.canvas.oncontextmenu = (e) => {
   e.preventDefault();
@@ -451,8 +642,14 @@ window.addEventListener('keydown', (e) => {
     return;
   if (menu.isOpen()) return;
   const key = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && (key === 'z' || key === 'y')) {
+    e.preventDefault();
+    planAction(key === 'y' || e.shiftKey ? 'redoPlan' : 'undoPlan');
+    return;
+  }
   if (key === 'escape') {
     choose('inspect');
+    showPlanPanel(false);
     operations.show(false);
   }
   const k = ['wall', 'gate', 'guard', 'heavy', 'safe'] as const;

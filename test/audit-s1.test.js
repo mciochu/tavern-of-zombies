@@ -57,6 +57,7 @@ test('stary zapis v1 dostaje ID bez zmiany pierwotnego pliku i zachowuje saldo',
   const g = new GameSession(real(), config);
   assert.ok(g.fortify(polygon, true));
   const s = g.snapshot();
+  delete s.planHistory;
   delete s.nextDefenseId;
   delete s.nextZoneId;
   for (const o of s.objects) delete o.id;
@@ -119,6 +120,7 @@ test('stary zapis ze strefą widmo migruje do prawidłowego planu', () => {
   const s = g.snapshot();
   s.objects = [];
   s.budget = g.scenario.budget;
+  delete s.planHistory;
   delete s.nextDefenseId;
   delete s.nextZoneId;
   const loaded = GameSession.load(s);
@@ -153,6 +155,7 @@ test('duplikat geometrii jest odrzucany również przy różnych ID i w starym f
   const s = g.snapshot();
   s.objects.push({ ...s.objects[0], id: s.nextDefenseId++ });
   assert.throws(() => GameSession.load(s), /Nieprawidłowy zapis/);
+  delete s.planHistory;
   delete s.nextDefenseId;
   delete s.nextZoneId;
   for (const o of s.objects) delete o.id;

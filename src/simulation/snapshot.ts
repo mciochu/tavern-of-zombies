@@ -1,3 +1,4 @@
+import type { PlanHistoryData } from './plan-history.ts';
 import { simplePolygon } from '../defense/zones.ts';
 import { polygon } from '../world/polygon.ts';
 import { isRoadInfo } from '../world/roads.ts';
@@ -27,6 +28,7 @@ export interface Snapshot
   objects: (Omit<Defense, 'id'> & { id?: number })[];
   nextDefenseId?: number;
   nextZoneId?: number;
+  planHistory?: PlanHistoryData;
   world: Omit<World, 'cells'> & { cells: number[] };
   rng: number;
   nextId: number;
@@ -211,6 +213,57 @@ export function decodeSnapshot(
           field.length === maxCell + 1 &&
           field.every((x) => integer(x, -1, maxCell)),
       );
+  }
+  if (s.planHistory !== undefined) {
+    const h = s.planHistory;
+    assert(
+      modern &&
+        s.phase === 'plan' &&
+        h &&
+        Array.isArray(h.past) &&
+        Array.isArray(h.future) &&
+        h.past.length + h.future.length <= 32,
+    );
+    const base = w.cells.slice();
+    if (!w.geography)
+      for (const o of s.objects)
+        if (o.kind === 'wall' || (o.kind === 'gate' && o.open === false)) base[o.i] = o.base;
+    for (const f of [...h.past, ...h.future]) {
+      assert(f && Array.isArray(f.objects) && integer(f.budget, 0, config.budget));
+      const cells = base.slice();
+      for (const o of f.objects) {
+        assert(o && cell(o.i));
+        if (!w.geography && (o.kind === 'wall' || (o.kind === 'gate' && o.open === false))) {
+          assert(o.base === base[o.i]);
+          cells[o.i] = Terrain.Wall;
+        }
+      }
+      let units = s.units;
+      if (w.geography) assert(f.positions === undefined);
+      else {
+        assert(Array.isArray(f.positions) && f.positions.length === s.units.length);
+        units = s.units.map((u, i) => {
+          const p = f.positions![i];
+          assert(Array.isArray(p) && p.length === 3 && p[0] === u.id && cell(p[1]) && cell(p[2]));
+          return { ...u, i: p[1], previous: p[2] };
+        });
+      }
+      assert(
+        f.budget + f.objects.reduce((sum, o) => sum + (TYPES[o.kind]?.cost ?? NaN), 0) ===
+          config.budget,
+      );
+      decodeSnapshot({
+        ...s,
+        world: { ...w, cells },
+        objects: f.objects,
+        zones: f.zones,
+        units,
+        budget: f.budget,
+        planHistory: undefined,
+        history: [],
+        navigation: undefined,
+      });
+    }
   }
   const result = structuredClone(s);
   if (!modern) {

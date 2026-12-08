@@ -9,11 +9,11 @@ Powiązanie: CORE-05/07/08/10.
 - [x] AUD-T001 — Usunięcie wszystkich segmentów w planie zwalnia obszar strefy; ponowna budowa działa.
 - [x] AUD-T002 — Zduplikowana barykada w snapshot jest odrzucana; legalne sąsiadujące segmenty pozostają poprawne.
 - [x] AUD-T003 — Odrzucona komenda nie zużywa seeda, ID, środków ani czasu.
-- [ ] AUD-T004 — Przesunięcie konstrukcji zachowuje ID i właściciela.
-- [ ] AUD-T005 — Zapis po zniszczeniu i jego odczyt zachowują status obwodu.
+- [x] AUD-T004 — Przesunięcie konstrukcji zachowuje ID i właściciela.
+- [x] AUD-T005 — Zapis po zniszczeniu i jego odczyt zachowują status obwodu.
 - [ ] AUD-T006 — Replay po N krokach jest identyczny z sesją bez renderowania.
 - [ ] AUD-T007 — Zmiana FPS nie wpływa na checksum dla ustalonej liczby ticków.
-- [ ] AUD-T008 — Przejście z planu do epidemii blokuje bezpłatną edycję.
+- [x] AUD-T008 — Przejście z planu do epidemii blokuje bezpłatną edycję.
 - [x] AUD-T009 — Komenda po zakończeniu jest odrzucona bez efektu.
 - [x] AUD-T010 — Zapis z uszkodzoną referencją do obiektu jest odrzucany.
 - [ ] AUD-T011 — Historyczny zapis 0.5 zachowuje wszystkie liczniki i nie tworzy losowych ocalonych.
@@ -194,8 +194,8 @@ Powiązanie: DMG-01/02/03/04/05/06/07/08.
 Powiązanie: UI-01/02/03/05/06/07/08/09/12/14/15/17.
 
 - [ ] AUD-T128 — Wybranie obiektu nie stawia innego obiektu pod kursorem.
-- [ ] AUD-T129 — Undo i redo przywracają identyczny koszt i geometrię.
-- [ ] AUD-T130 — Nowa akcja po undo usuwa niedostępną gałąź redo.
+- [x] AUD-T129 — Undo i redo przywracają identyczny koszt i geometrię.
+- [x] AUD-T130 — Nowa akcja po undo usuwa niedostępną gałąź redo.
 - [ ] AUD-T131 — Refund All nie usuwa mapy, postępu ani zapisów.
 - [ ] AUD-T132 — Podgląd i faktyczna cena są zgodne po zmianie bonusu.
 - [ ] AUD-T133 — Zmiana fazy przełącza zakładki narzędzi.
@@ -207,7 +207,7 @@ Powiązanie: UI-01/02/03/05/06/07/08/09/12/14/15/17.
 - [ ] AUD-T139 — Telefon poziomy zachowuje czytelną mapę i narzędzia.
 - [ ] AUD-T140 — Alternatywna kolorystyka posiada dodatkowe oznaczenie kształtem.
 - [ ] AUD-T141 — Wybór obiektu z raportu centruje kamerę albo wyjaśnia brak obiektu.
-- [ ] AUD-T142 — Ponowienie operacji zachowuje plan, nie uszkodzenia z poprzedniej epidemii.
+- [x] AUD-T142 — Ponowienie operacji zachowuje plan, nie uszkodzenia z poprzedniej epidemii.
 
 ## Scenariusz i progresja
 
