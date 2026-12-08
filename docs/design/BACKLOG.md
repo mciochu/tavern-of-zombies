@@ -36,7 +36,7 @@ Kod bazowy: `src/world/import-osm.ts`. Źródła domeny: S,DESIGN. Zależności:
 | WORLD-07 | M    | PRNG i SIMC                | Dwie miejscowości o tej samej nazwie można rozróżnić.   |
 | WORLD-08 | M    | Cache map                  | Powtórne wczytanie działa offline z wersją danych.      |
 | WORLD-09 | M    | Brak danych geograficznych | Pusty obszar nie jest sztucznie zapełniany.             |
-| WORLD-10 | M    | Jednolity graf przejść     | Zamknięcie mostu aktualizuje wszystkie profile ruchu.   |
+| WORLD-10 | P    | Jednolity graf przejść     | Zamknięcie mostu aktualizuje wszystkie profile ruchu.   |
 | WORLD-11 | M    | Wysokość i poziomy         | Wysokość estymowana jest oznaczona osobno od tagowanej. |
 | WORLD-12 | M    | Pochodzenie geometrii      | Eksport zawiera dostawcę, datę, licencję i zakres.      |
 
@@ -314,8 +314,8 @@ Kod bazowy: `docs/BENCHMARKS.md`. Źródła domeny: DESIGN. Zależności: CORE-0
 | ----- | ---- | ------------------------- | ------------------------------------------------------------ |
 | QA-01 | D    | Testy headless            | Aktualny zestaw przechodzi npm test.                         |
 | QA-02 | D    | Smoke przeglądarkowy      | Desktop i telefon przechodzą scenariusz testowy.             |
-| QA-03 | P    | Benchmark geometrii       | Raportuje p50/p95/p99 na rzeczywistych mapach.               |
-| QA-04 | M    | Długa epidemia            | Benchmark obejmuje co najmniej pełny scenariusz.             |
+| QA-03 | D    | Benchmark geometrii       | Raportuje p50/p95/p99 na rzeczywistych mapach.               |
+| QA-04 | D    | Długa epidemia            | Benchmark obejmuje co najmniej pełny scenariusz.             |
 | QA-05 | M    | Worker symulacji          | Włączenie nie zmienia checksum; tylko po pomiarach.          |
 | QA-06 | M    | Budżet renderowania       | FPS i TPS raportowane osobno.                                |
 | QA-07 | M    | Testy macierzy interakcji | Każda reguła krytyczna posiada fixture.                      |

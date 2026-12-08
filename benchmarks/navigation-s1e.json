@@ -1,0 +1,154 @@
+{
+  "baselineCommit": "14be7c85586d3e768b06806ebbb2812bed33a198",
+  "candidateVersion": "0.5.5",
+  "hardware": "same VPS, Node.js 24, sequential runs; no CPU isolation",
+  "protocol": "same Janik fixture, seed 42, open zone, normalized snapshot excludes rulesetVersion only; one run per case",
+  "results": {
+    "long-before": {
+      "population": 650,
+      "seed": 42,
+      "mode": "open",
+      "limit": 2400,
+      "ticks": 1442,
+      "phase": "end",
+      "outcome": "lost",
+      "firstMs": 199.46448,
+      "p50": 10.692581999999675,
+      "p95": 19.943277999998827,
+      "p99": 29.258040000000165,
+      "max": 199.46448,
+      "mean": 12.699130654646302,
+      "metrics": {
+        "spatial": 160.22371300002428,
+        "navigation": 12674.622835999971,
+        "decisions": 5199.50704599998,
+        "movement": 109.76989000002038,
+        "combat": 5.133014000006483,
+        "wallDamage": 19.8802360000102,
+        "infection": 18.933908999985476,
+        "protection": 98.0787859999848
+      },
+      "heapDelta": 66620776,
+      "counts": {
+        "civil": 0,
+        "zombie": 650,
+        "saved": 0,
+        "dead": 0
+      },
+      "checksum": "a9d9cd20"
+    },
+    "long-after": {
+      "population": 650,
+      "seed": 42,
+      "mode": "open",
+      "limit": 2400,
+      "ticks": 1442,
+      "phase": "end",
+      "outcome": "lost",
+      "firstMs": 230.114266,
+      "p50": 4.3220430000001215,
+      "p95": 16.49312900000018,
+      "p99": 22.804267999999865,
+      "max": 230.114266,
+      "mean": 6.741004257975035,
+      "metrics": {
+        "spatial": 189.74847900000552,
+        "navigation": 3550.0307829999874,
+        "decisions": 5673.209119000025,
+        "movement": 123.55523299999834,
+        "combat": 4.510204999992084,
+        "wallDamage": 22.559906000016497,
+        "infection": 17.47930699998119,
+        "protection": 113.20405100001273
+      },
+      "heapDelta": 80340360,
+      "counts": {
+        "civil": 0,
+        "zombie": 650,
+        "saved": 0,
+        "dead": 0
+      },
+      "checksum": "a9d9cd20",
+      "navigation": {
+        "fullRebuilds": 1,
+        "localRebuilds": 3,
+        "updatedCells": 42,
+        "portalNodes": 0,
+        "fieldBuilds": 1207,
+        "fieldHits": 1641
+      }
+    },
+    "medium-before": {
+      "population": 5000,
+      "seed": 42,
+      "mode": "open",
+      "limit": 100,
+      "ticks": 100,
+      "phase": "run",
+      "firstMs": 290.58457500000003,
+      "p50": 95.71234000000004,
+      "p95": 131.0445149999996,
+      "p99": 146.97384999999986,
+      "max": 290.58457500000003,
+      "mean": 103.11611119000001,
+      "metrics": {
+        "spatial": 125.25381299999896,
+        "navigation": 1847.220775,
+        "decisions": 8147.2699900000025,
+        "movement": 120.20872900000029,
+        "combat": 1.2868199999948047,
+        "wallDamage": 7.942444000002411,
+        "infection": 5.926078999998936,
+        "protection": 47.06731600000069
+      },
+      "heapDelta": 50516224,
+      "counts": {
+        "civil": 4932,
+        "zombie": 68,
+        "saved": 0,
+        "dead": 0
+      },
+      "checksum": "7036b0a8"
+    },
+    "medium-after": {
+      "population": 5000,
+      "seed": 42,
+      "mode": "open",
+      "limit": 100,
+      "ticks": 100,
+      "phase": "run",
+      "firstMs": 320.69329100000004,
+      "p50": 93.24871699999994,
+      "p95": 132.7973810000001,
+      "p99": 151.70004299999982,
+      "max": 320.69329100000004,
+      "mean": 99.67434847000008,
+      "metrics": {
+        "spatial": 147.423095999992,
+        "navigation": 1191.5033580000015,
+        "decisions": 8340.707454999994,
+        "movement": 208.69645200000184,
+        "combat": 1.3070700000057514,
+        "wallDamage": 8.892663999992237,
+        "infection": 6.064157000009345,
+        "protection": 52.68452299999308
+      },
+      "heapDelta": 130077512,
+      "counts": {
+        "civil": 4932,
+        "zombie": 68,
+        "saved": 0,
+        "dead": 0
+      },
+      "checksum": "7036b0a8",
+      "navigation": {
+        "fullRebuilds": 1,
+        "localRebuilds": 0,
+        "updatedCells": 25281,
+        "portalNodes": 0,
+        "fieldBuilds": 101,
+        "fieldHits": 99
+      }
+    }
+  }
+}

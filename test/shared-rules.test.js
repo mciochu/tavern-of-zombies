@@ -182,7 +182,7 @@ test('old snapshot without ruleset or movement credit migrates and resumes; inva
   delete old.rulesetVersion;
   for (const u of old.units) delete u.travelMetres;
   const a = GameSession.load(old);
-  assert.equal(a.snapshot().rulesetVersion, 3);
+  assert.equal(a.snapshot().rulesetVersion, 4);
   assert.deepEqual(a.counts(), g.counts());
   const b = GameSession.load(a.snapshot());
   a.step();

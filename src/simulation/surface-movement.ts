@@ -24,13 +24,13 @@ export class SurfaceMovement {
     this.routes = new SurfaceRoutes(ground);
   }
 
+  get diagnostics() {
+    return { ...this.routes.stats };
+  }
+
   prepare(s: State, buckets: SpatialIndex, protection: ProtectionView) {
     const ground = this.ground;
     const metres = ground.metres;
-    this.routes.update(s.terrainRevision);
-    const civilians = this.routes.field(
-      s.units.filter((u) => u.kind === 'civil').map((u) => u.motion!.point),
-    );
     const zones = protection.zones,
       shelters = protection.points;
     const entrances = zones
@@ -39,8 +39,26 @@ export class SurfaceMovement {
         const entrance = zoneEntrance(s, zone);
         return entrance ? [{ zone, ...entrance }] : [];
       });
+    // Geometry-derived entrances are anchored at physical coordinates even
+    // when the entire enclosure fits between two coarse nodes.
+    this.routes.update(
+      s.terrainRevision,
+      s.objects,
+      (s.zones ?? []).flatMap<Point[]>((zone) => {
+        const entrance = zoneEntrance(s, zone);
+        return entrance
+          ? [[entrance.outside, entrance.point, entrance.inside, zone.target]]
+          : [[zone.target]];
+      }),
+    );
+    const civilians = this.routes.field(
+      s.units.filter((u) => u.kind === 'civil').map((u) => u.motion!.point),
+      'civil',
+    );
     const destinations = [...shelters, ...entrances.map((e) => e.outside)];
-    const shelterField = destinations.length ? this.routes.field(destinations) : undefined;
+    const shelterField = destinations.length
+      ? this.routes.field(destinations, 'shelter')
+      : undefined;
     return (unit: Unit): MovementIntent | undefined => {
       if (unit.kind !== 'civil' && unit.kind !== 'zombie') return;
       const motion = unit.motion!;
@@ -76,7 +94,12 @@ export class SurfaceMovement {
         goal = near ? unitPoint(s, near) : this.routes.target(from, civilians);
       }
       if (goal) desired = heading(from, goal);
-      const step = travelDistance(s, unit, ground.movementFactor(from)) / metres;
+      const nominal = travelDistance(s, unit, ground.movementFactor(from)) / metres;
+      const step =
+        goal && this.routes.stats.portalNodes
+          ? Math.min(nominal, Math.sqrt(distance(from, goal)))
+          : nominal;
+      if (step <= 1e-10) return;
       return this.planMove(s, unit, desired, step);
     };
   }

@@ -250,6 +250,21 @@ export class Ground {
     }
     return false;
   }
+  // Conservative certificate for a routing cell. A false result merely
+  // requires the normal exact segment test. No collision may be ignored.
+  unobstructedBox(box: Box) {
+    for (const key of this.keys(box)) {
+      if ((this.obstacles.get(key) ?? []).some((shape) => overlaps(shape.box, box))) return false;
+      if (
+        (this.wallBins.get(key) ?? []).some((wall) => {
+          const radius = wall.point ? 2.4 / this.metres : 0.5;
+          return overlaps(boundsOf([defensePosition(this.world, wall)], radius), box);
+        })
+      )
+        return false;
+    }
+    return true;
+  }
   clear(
     from: Point,
     to: Point,

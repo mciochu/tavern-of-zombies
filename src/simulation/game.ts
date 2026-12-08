@@ -504,6 +504,9 @@ export class GameSession implements State {
     this.onMetric = undefined;
     this.navigation = undefined;
   }
+  get navigationDiagnostics() {
+    return this.movement?.diagnostics;
+  }
   snapshot(): Snapshot {
     if (this.closed) throw new Error('Sesja została zamknięta');
     const { cells, ...world } = this.g;
@@ -511,7 +514,7 @@ export class GameSession implements State {
     const planHistory = this.phase === 'plan' ? this.planHistory.snapshot() : undefined;
     return {
       version: 1,
-      rulesetVersion: 3,
+      rulesetVersion: 4,
       world: { ...structuredClone(world), cells: Array.from(cells) },
       scenario: { ...this.scenario },
       budget: this.budget,

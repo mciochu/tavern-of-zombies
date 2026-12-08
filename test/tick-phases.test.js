@@ -179,7 +179,7 @@ test('vector planning reads unchanged positions; all decisions precede applicati
     'protection',
   ]);
 });
-test('old ruleset 2 snapshot resumes under ruleset 3 without losing people; current replay deterministic', () => {
+test('old ruleset 2 snapshot resumes under current ruleset without losing people; current replay deterministic', () => {
   for (const w of [grid(100), real()]) {
     const config = { population: 40, seed: 42 },
       g = new GameSession(w, config);
@@ -189,7 +189,7 @@ test('old ruleset 2 snapshot resumes under ruleset 3 without losing people; curr
     s.rulesetVersion = 2;
     const loaded = GameSession.load(s);
     assert.deepEqual(loaded.counts(), g.counts());
-    assert.equal(loaded.snapshot().rulesetVersion, 3);
+    assert.equal(loaded.snapshot().rulesetVersion, 4);
     for (let i = 0; i < 6; i++) {
       g.step();
       loaded.step();

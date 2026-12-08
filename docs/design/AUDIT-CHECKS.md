@@ -85,16 +85,16 @@ Powiązanie: CIV-02/04/05/08/09/10/11/13.
 
 Powiązanie: CORE-05,WORLD-10,CIV-05,QA-03.
 
-- [ ] AUD-T055 — Rzeczywiste przejście o małej szerokości jest osiągalne także na mapie 10 km.
+- [x] AUD-T055 — Rzeczywiste przejście o małej szerokości jest osiągalne także na mapie 10 km.
 - [ ] AUD-T056 — Profil pojazdu nie korzysta z przejścia przeznaczonego dla pieszego.
 - [ ] AUD-T057 — Profil pływający ma drogę wejścia i wyjścia z wody.
-- [ ] AUD-T058 — Po zamknięciu bramy cache nie prowadzi przez nią jednostki.
+- [x] AUD-T058 — Po zamknięciu bramy cache nie prowadzi przez nią jednostki.
 - [ ] AUD-T059 — Zniszczenie mostu rozdziela odpowiednie składowe grafu.
-- [ ] AUD-T060 — Po otwarciu nowego przejścia nie trzeba restartować sesji.
+- [x] AUD-T060 — Po otwarciu nowego przejścia nie trzeba restartować sesji.
 - [ ] AUD-T061 — Ruch o dużej prędkości nie przeskakuje ściany w jednym ticku.
 - [ ] AUD-T062 — Zatory nie powodują nieograniczonego wzrostu kolejki nawigacji.
-- [ ] AUD-T063 — Brak trasy nie powoduje nieograniczonego wyszukiwania.
-- [ ] AUD-T064 — Remisy kosztów mają stabilne rozstrzygnięcie.
+- [x] AUD-T063 — Brak trasy nie powoduje nieograniczonego wyszukiwania.
+- [x] AUD-T064 — Remisy kosztów mają stabilne rozstrzygnięcie.
 
 ## Strefy i fortyfikacje
 
@@ -254,8 +254,8 @@ Powiązanie: NET-01/02/03/04/05/06/07/08.
 
 Powiązanie: QA-03/04/05/06/07/08/09/11.
 
-- [ ] AUD-T169 — Benchmark ma identyczną mapę, seed i reguły przed oraz po optymalizacji.
-- [ ] AUD-T170 — Pełna operacja raportuje p50/p95/p99 i maksymalny koszt kroku.
+- [x] AUD-T169 — Benchmark ma identyczną mapę, seed i reguły przed oraz po optymalizacji.
+- [x] AUD-T170 — Pełna operacja raportuje p50/p95/p99 i maksymalny koszt kroku.
 - [ ] AUD-T171 — Otwarcie wielu bram nie powoduje narastającego backlogu bez ostrzeżenia.
 - [ ] AUD-T172 — Wyłączenie grafiki nie zmienia checksum.
 - [ ] AUD-T173 — Zmiana renderera nie zmienia geometrii kolizji.
