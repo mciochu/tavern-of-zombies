@@ -8,3 +8,5 @@
 - Weryfikuj istniejący adres z prefiksem `/tavern-of-zombies/` i widok telefonu. Produkcja obejmuje tę grę w katalogu własnej usługi.
 
 - Przed zmianą mechaniki sprawdź docs/design/README.md i przypisz ID z backlogu; aktualizuj kryteria, dowody i status po testach. Nie traktuj projektu referencyjnego jako źródła kodu ani dokładnych parametrów. Uruchom node scripts/check-design.mjs.
+
+- Przy planowaniu większych zmian stosuj docs/design/MEGA-AUDIT.md oraz docs/design/AUDIT-CHECKS.md. Najpierw naprawiaj potwierdzone defekty i realizuj pionowy wycinek; nie oznaczaj propozycji ani planowanych testów jako gotowych.

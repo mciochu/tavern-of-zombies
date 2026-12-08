@@ -2,6 +2,8 @@
 
 Audyt 7 grudnia 2026, kod bazowy `44940edf40e88057d35eba2f193ead44fd4dcd31`. Referencja: publicznie udokumentowana wersja Zombies Aren't Real 0.45.1. Brak dostępu do kodu lub własnego testu oryginału. Nie jest to kompletna inwentaryzacja wszystkich zachowań. Statusy oznaczają wstępny audyt kodu, nie certyfikat ukończenia; nie wyliczamy procentu zgodności.
 
+- [MEGA-AUDIT.md](MEGA-AUDIT.md) — rozszerzony audyt techniczny, specyfikacja rozgrywki i kryteria przewagi.
+- [AUDIT-CHECKS.md](AUDIT-CHECKS.md) — dodatkowy katalog prób akceptacyjnych.
 - [MASTER-GAME-DESIGN.md](MASTER-GAME-DESIGN.md) — nadrzędne reguły.
 - [BACKLOG.md](BACKLOG.md) — 203 kryteriów, podzielonych na 17 domen.
 - [backlog.json](backlog.json) — maszynowo czytelny rejestr.

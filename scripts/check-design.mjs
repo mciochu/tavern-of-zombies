@@ -16,6 +16,8 @@ for (const r of rows) {
 }
 for (const name of [
   'README.md',
+  'MEGA-AUDIT.md',
+  'AUDIT-CHECKS.md',
   'FIRST-SLICE.md',
   'BACKLOG.md',
   'MASTER-GAME-DESIGN.md',
@@ -44,3 +46,13 @@ const backlog = readFileSync(root + 'BACKLOG.md', 'utf8');
 for (const id of ids)
   if (!backlog.includes('| ' + id + ' |')) throw Error('Brak ID w tabeli ' + id);
 console.log('Design: ' + rows.length + ' unikalnych ID; zależności, ścieżki i linki lokalne OK');
+
+const audit = readFileSync(root + 'AUDIT-CHECKS.md', 'utf8');
+const auditIds = [...audit.matchAll(/^\s*- \[[ x]\] (AUD-T\d{3}) — /gm)].map((m) => m[1]);
+if (
+  auditIds.length === 0 ||
+  new Set(auditIds).size !== auditIds.length ||
+  auditIds.some((id, i) => id !== 'AUD-T' + String(i + 1).padStart(3, '0'))
+)
+  throw Error('Brak lub duplikat ID prób audytu');
+console.log('Audit: ' + auditIds.length + ' unikalnych prób');
