@@ -104,7 +104,7 @@ Powiązanie: ZONE-01/04/06/08/09/10/11/12/13.
 - [ ] AUD-T066 — Zerowa powierzchnia i zdublowany wierzchołek są odrzucane.
 - [ ] AUD-T067 — Brama nie zamyka się na osobie stojącej w przejściu.
 - [ ] AUD-T068 — Stan otwarcia bramy nie oznacza fizycznego zniszczenia segmentu.
-- [ ] AUD-T069 — Zakażenie wewnątrz obwodu w tym samym kroku zmienia klasyfikację ochrony przed punktacją.
+- [x] AUD-T069 — Zakażenie wewnątrz obwodu w tym samym kroku zmienia klasyfikację ochrony przed punktacją.
 - [ ] AUD-T070 — Zniszczenie jednej części obwodu nie niszczy zdrowych segmentów.
 - [ ] AUD-T071 — Utrata zewnętrznej strefy nie dezaktywuje prawidłowej wewnętrznej.
 - [ ] AUD-T072 — Dwie bramy w jednej strefie mają odrębne ID i stan.
@@ -143,7 +143,7 @@ Powiązanie: INF-01/03/04/07/08/09/10/11.
 - [ ] AUD-T095 — Profil pływający nie zostaje uwięziony przy nabrzeżu bez fallbacku.
 - [ ] AUD-T096 — Zombie bez osiągalnego celu nie powoduje softlocka.
 - [ ] AUD-T097 — Zniszczenie mostu nie powoduje ruchu po niewczytanym obszarze.
-- [ ] AUD-T098 — Zakażenie i śmierć w jednym ticku mają ustaloną kolejność i pojedynczy wynik.
+- [x] AUD-T098 — Zakażenie i śmierć w jednym ticku mają ustaloną kolejność i pojedynczy wynik.
 
 ## Walka i logistyka
 

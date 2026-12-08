@@ -1,12 +1,17 @@
 import { due } from './time.ts';
 import { BEHAVIOR } from '../scenario/config.ts';
 import { combat } from '../combat/system.ts';
-import { updateCivilian } from '../civilians/system.ts';
-import { updateZombie } from '../infection/system.ts';
+import { planCivilian } from '../civilians/system.ts';
+import { planZombie } from '../infection/system.ts';
 import { flow } from '../navigation/flow.ts';
 import { SpatialIndex } from '../entities/spatial-index.ts';
 import type { SurfaceMovement } from './surface-movement.ts';
 import type { State } from './types.ts';
+import { protectionView, resolveProtection } from './protection.ts';
+import { applyMovement } from './movement-intent.ts';
+import type { MovementIntent } from './movement-intent.ts';
+import { infectContacts } from './unit-rules.ts';
+import { attackNearbyWall } from '../defense/construction.ts';
 
 export interface NavigationState {
   civilians: Int32Array;
@@ -32,7 +37,8 @@ export function systems(
   if (metric) started = performance.now();
   const buckets = new SpatialIndex(state.g, state.units);
   measure?.('spatial');
-  const shelters = new Set(state.objects.filter((o) => o.kind === 'safe').map((o) => o.i));
+  const protection = protectionView(state);
+  const shelters = protection.cells;
   const navigation = surface
     ? undefined
     : !cached ||
@@ -48,17 +54,38 @@ export function systems(
           revision: state.terrainRevision,
         }
       : cached;
-  const move = surface?.prepare(state, buckets);
+  const move = surface?.prepare(state, buckets, protection);
   measure?.('navigation');
-  combat(state, buckets);
-  measure?.('combat');
+  // Every decision reads start-of-tick positions. Only per-unit private
+  // planning data (panic and raster distance credit) may change here.
+  const intents: MovementIntent[] = [];
   for (const unit of state.units) {
     unit.previous = unit.i;
-    if (move) move(unit);
-    else if (unit.kind === 'zombie') updateZombie(state, unit, buckets, navigation!.civilians);
-    else if (unit.kind === 'civil')
-      updateCivilian(state, unit, buckets, navigation!.shelters, shelters);
+    if (unit.motion) unit.motion.previous = unit.motion.point;
+    const intent = move
+      ? move(unit)
+      : unit.kind === 'zombie'
+        ? planZombie(state, unit, navigation!.civilians)
+        : unit.kind === 'civil'
+          ? planCivilian(state, unit, buckets, navigation!.shelters, shelters)
+          : undefined;
+    if (intent) intents.push(intent);
   }
-  measure?.('aiMovement');
+  measure?.('decisions');
+  for (const intent of intents) applyMovement(state, buckets, intent);
+  measure?.('movement');
+  // Explicit priority: live defenders fire after movement, then surviving
+  // zombies damage walls, then contacts, then final safety classification.
+  combat(state, buckets);
+  measure?.('combat');
+  const attackers = state.units.filter((u) => u.kind === 'zombie');
+  for (const u of attackers) attackNearbyWall(state, u);
+  measure?.('wallDamage');
+  // The list is frozen before contact resolution. New infections can only
+  // become a source on the next tick, regardless of their array position.
+  for (const u of attackers) infectContacts(state, u, buckets);
+  measure?.('infection');
+  resolveProtection(state, buckets);
+  measure?.('protection');
   return { navigation, queries: buckets.queries };
 }

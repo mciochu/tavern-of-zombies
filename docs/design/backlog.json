@@ -752,7 +752,7 @@
   {
     "id": "ZONE-09",
     "stage": "03",
-    "status": "P",
+    "status": "D",
     "title": "Wykrywanie zagrożenia",
     "accept": "Stan jest aktualny po zmianie pozycji lub infekcji w tym samym ticku.",
     "path": "src/defense/zones.ts",

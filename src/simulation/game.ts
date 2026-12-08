@@ -511,7 +511,7 @@ export class GameSession implements State {
     const planHistory = this.phase === 'plan' ? this.planHistory.snapshot() : undefined;
     return {
       version: 1,
-      rulesetVersion: 2,
+      rulesetVersion: 3,
       world: { ...structuredClone(world), cells: Array.from(cells) },
       scenario: { ...this.scenario },
       budget: this.budget,

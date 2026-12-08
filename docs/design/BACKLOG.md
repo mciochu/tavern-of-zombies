@@ -118,7 +118,7 @@ Kod bazowy: `src/defense/zones.ts`. Źródła domeny: P1,P2,G2,DESIGN. Zależno�
 | ZONE-06 | M    | Wiele wejść                  | Każda brama ma ID, stan i osiągalne podejście.                        |
 | ZONE-07 | M    | Budynek jako fragment obwodu | Nie ma szczeliny między ścianą i barykadą.                            |
 | ZONE-08 | M    | Zagnieżdżenie                | Przełamana zewnętrzna strefa nie dezaktywuje wewnętrznej.             |
-| ZONE-09 | P    | Wykrywanie zagrożenia        | Stan jest aktualny po zmianie pozycji lub infekcji w tym samym ticku. |
+| ZONE-09 | D    | Wykrywanie zagrożenia        | Stan jest aktualny po zmianie pozycji lub infekcji w tym samym ticku. |
 | ZONE-10 | M    | Zarządzanie chronionymi      | Przebywanie w strefie nie oznacza trwałej ewakuacji.                  |
 | ZONE-11 | D    | Edycja obwodu                | Zmiana granic aktualizuje koszt, bramy i przynależność.               |
 | ZONE-12 | M    | Naprawy                      | Uszkodzony segment można przywrócić według reguł fazy.                |

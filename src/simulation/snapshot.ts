@@ -26,7 +26,7 @@ export interface Snapshot
     | 'terrainRevision'
   > {
   version: 1;
-  rulesetVersion?: 2;
+  rulesetVersion?: 2 | 3;
   objects: (Omit<Defense, 'id'> & { id?: number })[];
   nextDefenseId?: number;
   nextZoneId?: number;
@@ -50,7 +50,7 @@ export function decodeSnapshot(
   assert(input && typeof input === 'object');
   const s = input as Snapshot;
   assert(s.version === 1 && s.world && s.scenario && typeof s.scenario === 'object');
-  assert(s.rulesetVersion === undefined || s.rulesetVersion === 2);
+  assert(s.rulesetVersion === undefined || s.rulesetVersion === 2 || s.rulesetVersion === 3);
   const config = scenario(s.scenario);
   const w = s.world;
   assert(integer(w.n, 1, 1000) && typeof w.label === 'string' && typeof w.real === 'boolean');
