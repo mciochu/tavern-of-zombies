@@ -81,6 +81,16 @@ export function defensePosition(world: World, object: Pick<Defense, 'i' | 'point
   return object.point ?? unitPosition(world, object.i);
 }
 
+export function terrainMovementFactor(type: number, road?: Parameters<typeof roadSpeed>[0]) {
+  return type === Terrain.Road
+    ? roadSpeed(road)
+    : type === Terrain.Forest
+      ? 0.66
+      : type === Terrain.Field
+        ? 0.85
+        : 1;
+}
+
 export class Ground {
   readonly world: World;
   readonly metres: number;
@@ -227,13 +237,7 @@ export class Ground {
   }
   movementFactor(point: Point) {
     const { type, road } = this.surfaceAt(point);
-    return type === Terrain.Road
-      ? roadSpeed(road?.road)
-      : type === Terrain.Forest
-        ? 0.66
-        : type === Terrain.Field
-          ? 0.85
-          : 1;
+    return terrainMovementFactor(type, road?.road);
   }
   private wallHit(edge: Edge, ignored?: ReadonlySet<number>) {
     for (const key of this.keys(boundsOf(edge, 0))) {

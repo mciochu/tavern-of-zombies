@@ -11,8 +11,8 @@ Powiązanie: CORE-05/07/08/10.
 - [x] AUD-T003 — Odrzucona komenda nie zużywa seeda, ID, środków ani czasu.
 - [x] AUD-T004 — Przesunięcie konstrukcji zachowuje ID i właściciela.
 - [x] AUD-T005 — Zapis po zniszczeniu i jego odczyt zachowują status obwodu.
-- [ ] AUD-T006 — Replay po N krokach jest identyczny z sesją bez renderowania.
-- [ ] AUD-T007 — Zmiana FPS nie wpływa na checksum dla ustalonej liczby ticków.
+- [x] AUD-T006 — Replay po N krokach jest identyczny z sesją bez renderowania.
+- [x] AUD-T007 — Zmiana FPS nie wpływa na checksum dla ustalonej liczby ticków.
 - [x] AUD-T008 — Przejście z planu do epidemii blokuje bezpłatną edycję.
 - [x] AUD-T009 — Komenda po zakończeniu jest odrzucona bez efektu.
 - [x] AUD-T010 — Zapis z uszkodzoną referencją do obiektu jest odrzucany.
@@ -57,7 +57,7 @@ Powiązanie: POP-05/06/08/09/10.
 - [ ] AUD-T034 — Osoba chroniona nadal jest w sesji pod tym samym ID.
 - [ ] AUD-T035 — Przełamanie obwodu przywraca zagrożenie bez teleportacji.
 - [ ] AUD-T036 — Ewakuowany nie wraca do aktywnej populacji.
-- [ ] AUD-T037 — Zakażenie tej samej osoby przez kilka kontaktów jest rozliczane raz.
+- [x] AUD-T037 — Zakażenie tej samej osoby przez kilka kontaktów jest rozliczane raz.
 - [ ] AUD-T038 — Zewnętrzne wsparcie nie zwiększa liczby mieszkańców.
 - [ ] AUD-T039 — Mobilizacja cywila zachowuje jego ID i ledger.
 - [ ] AUD-T040 — Śmierć osoby zakażonej nie tworzy dodatkowej osoby w aktualnym stanie.
@@ -69,7 +69,7 @@ Powiązanie: POP-05/06/08/09/10.
 Powiązanie: CIV-02/04/05/08/09/10/11/13.
 
 - [ ] AUD-T043 — Cywil ucieka od zauważonego zagrożenia zamiast najkrótszą trasą ku niemu.
-- [ ] AUD-T044 — Panika wygasa po określonym czasie symulacji.
+- [x] AUD-T044 — Panika wygasa po określonym czasie symulacji.
 - [ ] AUD-T045 — Spokojny cywil korzysta z osiągalnego pobliskiego wejścia.
 - [ ] AUD-T046 — Nieosiągalna brama za rzeką nie jest wybierana przed dostępną.
 - [ ] AUD-T047 — Wąskie przejście zachowuje przepustowość bez bezczynnej oscylacji.
@@ -135,7 +135,7 @@ Powiązanie: EVAC-02/03/05/06/07/08/09/10.
 
 Powiązanie: INF-01/03/04/07/08/09/10/11.
 
-- [ ] AUD-T090 — Zakażenie przez przeszkodę niedozwoloną w profilu nie zachodzi.
+- [x] AUD-T090 — Zakażenie przez przeszkodę niedozwoloną w profilu nie zachodzi.
 - [ ] AUD-T091 — Mutacja ma zachowany PersonId i aktualną pozycję.
 - [ ] AUD-T092 — Rozwój HP ma jawny limit i nie zależy od FPS.
 - [ ] AUD-T093 — Skupisko mutacji nie generuje jednostek wielokrotnie z jednego zdarzenia.

@@ -1,8 +1,16 @@
 import { index, pass } from './grid.ts';
+import { Terrain } from './types.ts';
 import type { Point, World } from './types.ts';
 
 /** Traverse every cell touched by a segment, including both sides of a crossed corner. */
-export function raycast(world: World, start: Point, end: Point): number | undefined {
+export function raycast(
+  world: World,
+  start: Point,
+  end: Point,
+  blockWater = true,
+): number | undefined {
+  const clear = (i: number) =>
+    pass(world, i) || (!blockWater && i >= 0 && world.cells[i] === Terrain.Water);
   if (![...start, ...end].every(Number.isFinite)) return -1;
   let x = Math.floor(start[0]),
     y = Math.floor(start[1]);
@@ -19,15 +27,15 @@ export function raycast(world: World, start: Point, end: Point): number | undefi
   let nextY = sy ? ((sy > 0 ? y + 1 : y) - start[1]) / dy : Infinity;
   for (;;) {
     const i = index(world, x, y);
-    if (!pass(world, i)) return i;
+    if (!clear(i)) return i;
     if (x === lastX && y === lastY) return;
     if (x === lastX) nextX = Infinity;
     if (y === lastY) nextY = Infinity;
     if (nextX === nextY) {
       const horizontal = index(world, x + sx, y);
       const vertical = index(world, x, y + sy);
-      if (!pass(world, horizontal)) return horizontal;
-      if (!pass(world, vertical)) return vertical;
+      if (!clear(horizontal)) return horizontal;
+      if (!clear(vertical)) return vertical;
       x += sx;
       y += sy;
       nextX += tx;

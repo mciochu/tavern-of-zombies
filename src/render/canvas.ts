@@ -1,5 +1,6 @@
 import { defaults } from './styles/settings.ts';
 import { DensityOverlay } from './overlays/density.ts';
+import { metresPerCell } from '../simulation/geometry.ts';
 import { TYPES } from '../scenario/config.ts';
 import { Chunks } from '../world/chunks.ts';
 import type { Chunk } from '../world/chunks.ts';
@@ -252,12 +253,12 @@ export class CanvasRenderer implements Renderer {
       ctx.fill('evenodd');
       ctx.stroke();
     }
-    const metres = game.ground?.metres ?? 6;
+    const metres = metresPerCell(game);
     const iconSize = Math.max(6, Math.min(24, (t.s * 5) / metres)) / t.s;
     for (const o of game.objects) {
       const [x, y] = defensePosition(game.g, o);
-      const nominal = TYPES[o.kind].range;
-      const range = nominal && (game.ground ? (nominal * 6) / metres : nominal);
+      const nominal = TYPES[o.kind].rangeMetres;
+      const range = nominal && nominal / metres;
       if (
         range &&
         (this.settings.ranges ||
@@ -325,10 +326,9 @@ export class CanvasRenderer implements Renderer {
         kind,
         valid,
       } = this.preview;
-      const nominal = TYPES[kind].range;
+      const nominal = TYPES[kind].rangeMetres;
       const color = valid ? '#71e7d8' : '#fa7878';
-      if (nominal)
-        rangeCircle(ctx, x, y, game.ground ? (nominal * 6) / metres : nominal, color, t.s);
+      if (nominal) rangeCircle(ctx, x, y, nominal / metres, color, t.s);
       ctx.globalAlpha = 0.6;
       paintDefense(ctx, kind, x, y, kind === 'wall' && game.ground ? 4.8 / metres : iconSize, t.s);
       ctx.globalAlpha = 1;

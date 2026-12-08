@@ -18,6 +18,8 @@ export interface Unit {
   kind: UnitKind;
   hp: number;
   panic: number;
+  // Fractional metres until the next legacy raster cell step.
+  travelMetres?: number;
 }
 export interface SafeZone {
   id: number;
@@ -40,9 +42,9 @@ export interface Defense {
 export interface DefenseSpec {
   cost: number;
   hp?: number;
-  range?: number;
+  rangeMetres?: number;
   damage?: number;
-  rate?: number;
+  cooldownMs?: number;
 }
 export interface Scenario {
   population: number;

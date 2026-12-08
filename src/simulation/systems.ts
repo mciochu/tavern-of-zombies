@@ -1,3 +1,4 @@
+import { due } from './time.ts';
 import { BEHAVIOR } from '../scenario/config.ts';
 import { combat } from '../combat/system.ts';
 import { updateCivilian } from '../civilians/system.ts';
@@ -30,17 +31,14 @@ export function systems(
     : undefined;
   if (metric) started = performance.now();
   const buckets = new SpatialIndex(state.g, state.units);
-  if (surface) {
-    measure?.('spatial');
-    surface.step(state, buckets, measure);
-    return { navigation: undefined, queries: buckets.queries };
-  }
-  const shelters = new Set(state.objects.filter((o) => o.kind === 'safe').map((o) => o.i));
   measure?.('spatial');
-  const navigation =
-    !cached ||
-    (state.tick - 1) % BEHAVIOR.flowEvery === 0 ||
-    cached.revision !== state.terrainRevision
+  const shelters = new Set(state.objects.filter((o) => o.kind === 'safe').map((o) => o.i));
+  const navigation = surface
+    ? undefined
+    : !cached ||
+        state.tick === 1 ||
+        due(state, BEHAVIOR.flowPeriodMs, BEHAVIOR.flowPeriodMs - 125) > 0 ||
+        cached.revision !== state.terrainRevision
       ? {
           civilians: flow(
             state.g,
@@ -50,14 +48,16 @@ export function systems(
           revision: state.terrainRevision,
         }
       : cached;
+  const move = surface?.prepare(state, buckets);
   measure?.('navigation');
   combat(state, buckets);
   measure?.('combat');
   for (const unit of state.units) {
     unit.previous = unit.i;
-    if (unit.kind === 'zombie') updateZombie(state, unit, buckets, navigation.civilians);
+    if (move) move(unit);
+    else if (unit.kind === 'zombie') updateZombie(state, unit, buckets, navigation!.civilians);
     else if (unit.kind === 'civil')
-      updateCivilian(state, unit, buckets, navigation.shelters, shelters);
+      updateCivilian(state, unit, buckets, navigation!.shelters, shelters);
   }
   measure?.('aiMovement');
   return { navigation, queries: buckets.queries };

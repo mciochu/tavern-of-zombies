@@ -9,24 +9,36 @@ export const DEFAULT_SCENARIO: Readonly<Scenario> = Object.freeze({
   tickMs: TICK_MS,
 });
 export const BEHAVIOR = Object.freeze({
-  civilian: Object.freeze({ panicTicks: 6, health: 1 }),
+  civilian: Object.freeze({ panicMs: 750, health: 1 }),
   zombie: Object.freeze({
     health: 2,
     infectionChance: 0.25,
-    moveEvery: 2,
+    infectionReferenceMs: 125,
+    wallAttackMs: 250,
+    wallAttackMetres: 4.2,
+    speedMps: 5,
+    contactMetres: 4.5,
+    sightMetres: 20,
     initialPerDifficulty: 3,
   }),
-  flowEvery: 5,
+  flowPeriodMs: 625,
+  wanderPeriodMs: 1000,
+  civilianSpeedMps: 7,
+  panicSpeedMps: 9,
+  threatMetres: 14,
+  shelterMetres: 2.4,
 });
 export const TYPES: Readonly<Record<DefenseKind, Readonly<DefenseSpec>>> = Object.freeze({
   wall: { cost: 12, hp: 35 },
   gate: { cost: 20, hp: 35 },
-  guard: { cost: 85, range: 5, damage: 2, rate: 2 },
-  heavy: { cost: 180, range: 8, damage: 4, rate: 3 },
-  safe: { cost: 120, range: 5 },
+  guard: { cost: 85, rangeMetres: 30, damage: 2, cooldownMs: 250 },
+  heavy: { cost: 180, rangeMetres: 48, damage: 4, cooldownMs: 375 },
+  safe: { cost: 120, rangeMetres: 30 },
 });
 export function scenario(overrides: Partial<Scenario>): Scenario {
   const s = { ...DEFAULT_SCENARIO, ...overrides };
+  if (overrides.maxTicks === undefined && Number.isFinite(s.tickMs) && s.tickMs > 0)
+    s.maxTicks = Math.ceil((DEFAULT_SCENARIO.maxTicks * TICK_MS) / s.tickMs);
   if (
     !Number.isInteger(s.population) ||
     s.population < 1 ||

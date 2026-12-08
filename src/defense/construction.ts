@@ -4,7 +4,9 @@ import { pass, neighbors } from '../world/grid.ts';
 import { defensePosition } from '../world/surface.ts';
 import type { Point } from '../world/types.ts';
 import { Terrain } from '../world/types.ts';
-import { TYPES } from '../scenario/config.ts';
+import { due } from '../simulation/time.ts';
+import { contactRange, unitPoint, squaredDistance } from '../simulation/geometry.ts';
+import { TYPES, BEHAVIOR } from '../scenario/config.ts';
 import type { Defense, DefenseKind, State, Unit } from '../simulation/types.ts';
 function recordEdit(state: State, cell: number) {
   state.terrainRevision++;
@@ -144,13 +146,19 @@ export function destroyWall(s: State, wall: Defense) {
   s.ground?.updateWalls(s.objects);
   recordEdit(s, wall.i);
 }
-export function attackWall(s: State, u: Unit, field: Int32Array) {
-  if (field[u.i] >= 0) return;
-  const near = neighbors(s.g, u.i),
-    o = s.objects.find(
-      (o) => (o.kind === 'wall' || (o.kind === 'gate' && o.open === false)) && near.includes(o.i),
-    );
-  if (o && --o.hp <= 0) destroyWall(s, o);
+// Shared wall-damage cadence, target eligibility and HP resolver.
+export function attackNearbyWall(s: State, u: Unit) {
+  const hits = due(s, BEHAVIOR.zombie.wallAttackMs, u.id * 125);
+  if (!hits) return;
+  const from = unitPoint(s, u),
+    range = contactRange(s, BEHAVIOR.zombie.wallAttackMetres);
+  const wall = s.objects.find(
+    (o) =>
+      (o.kind === 'wall' || (o.kind === 'gate' && o.open === false)) &&
+      squaredDistance(from, defensePosition(s.g, o)) <= range * range &&
+      (!s.ground || s.ground.clear(from, defensePosition(s.g, o), false)),
+  );
+  if (wall && (wall.hp -= hits) <= 0) destroyWall(s, wall);
 }
 
 export function toggleGate(s: State, i: number, point: Point | undefined, player: number) {

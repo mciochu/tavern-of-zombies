@@ -1,3 +1,4 @@
+import { DEMO_CELL_METRES } from './geometry.ts';
 import type { PlanHistoryData } from './plan-history.ts';
 import { simplePolygon } from '../defense/zones.ts';
 import { polygon } from '../world/polygon.ts';
@@ -25,6 +26,7 @@ export interface Snapshot
     | 'terrainRevision'
   > {
   version: 1;
+  rulesetVersion?: 2;
   objects: (Omit<Defense, 'id'> & { id?: number })[];
   nextDefenseId?: number;
   nextZoneId?: number;
@@ -48,6 +50,7 @@ export function decodeSnapshot(
   assert(input && typeof input === 'object');
   const s = input as Snapshot;
   assert(s.version === 1 && s.world && s.scenario && typeof s.scenario === 'object');
+  assert(s.rulesetVersion === undefined || s.rulesetVersion === 2);
   const config = scenario(s.scenario);
   const w = s.world;
   assert(integer(w.n, 1, 1000) && typeof w.label === 'string' && typeof w.real === 'boolean');
@@ -117,6 +120,14 @@ export function decodeSnapshot(
       );
     }
     assert((u.kind === 'civil' || u.kind === 'zombie') && integer(u.hp, 1) && integer(u.panic));
+    assert(
+      u.travelMetres === undefined ||
+        (!u.motion &&
+          !(w.real && w.geography) &&
+          Number.isFinite(u.travelMetres) &&
+          u.travelMetres >= 0 &&
+          u.travelMetres < DEMO_CELL_METRES),
+    );
     previousId = u.id;
   }
   if (s.zones !== undefined) {

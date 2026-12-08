@@ -13,7 +13,7 @@ Kod bazowy: `src/simulation/game.ts`. Źródła domeny: DESIGN. Zależności: br
 | CORE-03 | D    | Historia komend                       | Odrzucona komenda nie trafia do logu.                                      |
 | CORE-04 | D    | Snapshot RNG                          | Zapis w połowie epidemii daje identyczny dalszy wynik.                     |
 | CORE-05 | P    | Wspólne reguły demo i mapy wektorowej | Obie mapy przechodzą identyczne scenariusze domenowe bez duplikacji reguł. |
-| CORE-06 | P    | Jednostki miary i czas                | Zmiana tickMs nie zmienia oczekiwanej prędkości i tempa ognia w sekundach. |
+| CORE-06 | D    | Jednostki miary i czas                | Zmiana tickMs nie zmienia oczekiwanej prędkości i tempa ognia w sekundach. |
 | CORE-07 | P    | Walidacja snapshotów                  | Uszkodzona referencja encji lub strefy jest odrzucana.                     |
 | CORE-08 | M    | Migracje wersjonowane                 | Fixture 0.1–0.5 przechodzi udokumentowaną migrację.                        |
 | CORE-09 | M    | Dziennik zdarzeń domenowych           | Każde zakażenie, uratowanie i śmierć ma unikalne zdarzenie.                |

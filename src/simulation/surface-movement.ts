@@ -1,18 +1,18 @@
-import { emitVisual } from './visual-events.ts';
-import { BEHAVIOR, TYPES } from '../scenario/config.ts';
-import { SpatialIndex } from '../entities/spatial-index.ts';
+import { infectContacts, evacuate, panic, travelDistance } from './unit-rules.ts';
+import { due } from './time.ts';
+import { nearestVisible, unitPoint, squaredDistance as distance } from './geometry.ts';
+import { BEHAVIOR } from '../scenario/config.ts';
+import type { SpatialIndex } from '../entities/spatial-index.ts';
 import { SurfaceRoutes } from '../navigation/surface-routes.ts';
 import { defensePosition, positionCell } from '../world/surface.ts';
 import type { Ground } from '../world/surface.ts';
 import type { Point } from '../world/types.ts';
 import type { State, Unit, Motion } from './types.ts';
-import { infect } from '../infection/system.ts';
 import { polygon } from '../world/polygon.ts';
-import { zoneTargets, blocking, zoneEntrance } from '../defense/zones.ts';
-import { destroyWall } from '../defense/construction.ts';
+import { zoneTargets, zoneEntrance } from '../defense/zones.ts';
+import { attackNearbyWall } from '../defense/construction.ts';
 
 const turnOptions = [0, 0.52, -0.52, 1.05, -1.05, 1.57, -1.57, Math.PI];
-const distance = (a: Point, b: Point) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
 const heading = (a: Point, b: Point) => Math.atan2(b[1] - a[1], b[0] - a[0]);
 
 export class SurfaceMovement {
@@ -23,7 +23,7 @@ export class SurfaceMovement {
     this.routes = new SurfaceRoutes(ground);
   }
 
-  step(s: State, buckets: SpatialIndex, measure?: (name: string) => void) {
+  prepare(s: State, buckets: SpatialIndex) {
     const ground = this.ground;
     const metres = ground.metres;
     this.routes.update(s.terrainRevision);
@@ -47,11 +47,8 @@ export class SurfaceMovement {
       });
     const destinations = [...shelters, ...entrances.map((e) => e.outside)];
     const shelterField = destinations.length ? this.routes.field(destinations) : undefined;
-    measure?.('navigation');
-    this.combat(s, buckets);
-    measure?.('combat');
-    for (const unit of s.units) {
-      if (unit.kind !== 'civil' && unit.kind !== 'zombie') continue;
+    return (unit: Unit) => {
+      if (unit.kind !== 'civil' && unit.kind !== 'zombie') return;
       const motion = unit.motion!;
       const from = motion.point;
       unit.previous = unit.i;
@@ -67,28 +64,25 @@ export class SurfaceMovement {
           zones.some(({ zone, status }) => status === 'secured' && polygon(zone.points, ...from)) ||
           shelters.some(
             (shelter) =>
-              distance(from, shelter) < (2.4 / metres) ** 2 &&
+              distance(from, shelter) < (BEHAVIOR.shelterMetres / metres) ** 2 &&
               ground.clear(from, shelter) &&
               !zones.some(
                 ({ zone, status }) => status !== 'secured' && polygon(zone.points, ...shelter),
               ),
           )
         ) {
-          unit.kind = 'saved';
-          buckets.changedKind(unit, 'civil');
-          s.saved++;
-          emitVisual(s, { kind: 'evacuation', to: [...from] });
-          continue;
+          evacuate(s, unit, buckets);
+          return;
         }
-        const threat = this.closest(buckets, from, 14 / metres, 'zombie');
-        if (threat && ground.clear(from, threat)) {
-          unit.panic = BEHAVIOR.civilian.panicTicks;
-          desired = heading(threat, from);
+        const threat = nearestVisible(s, buckets, from, 'zombie', BEHAVIOR.threatMetres);
+        if (threat) {
+          panic(s, unit, true);
+          desired = heading(unitPoint(s, threat), from);
         } else {
-          unit.panic = Math.max(0, unit.panic - 1);
+          panic(s, unit, false);
           const inside = entrances.find((e) => polygon(e.zone.points, ...from));
           if (inside) {
-            if (distance(from, inside.zone.target) < (2 / metres) ** 2) continue;
+            if (distance(from, inside.zone.target) < (2 / metres) ** 2) return;
             goal = ground.clear(from, inside.zone.target) ? inside.zone.target : undefined;
           } else {
             const entrance = entrances.find(
@@ -103,66 +97,15 @@ export class SurfaceMovement {
           }
         }
       } else {
-        const contact = 4.5 / metres;
-        const people = buckets.kindInBox(
-          'civil',
-          from[0] - contact,
-          from[1] - contact,
-          from[0] + contact,
-          from[1] + contact,
-        );
-        for (const target of people) {
-          if (
-            distance(from, target.motion!.point) > contact * contact ||
-            !ground.clear(from, target.motion!.point)
-          )
-            continue;
-          if (s.random() < BEHAVIOR.zombie.infectionChance * s.scenario.difficulty) {
-            infect(target);
-            emitVisual(s, { kind: 'infection', to: [...target.motion!.point] });
-            buckets.changedKind(target, 'civil');
-          }
-        }
-        const near = this.closest(buckets, from, 20 / metres, 'civil');
-        if (near && ground.clear(from, near)) goal = near;
-        else goal = this.routes.target(from, civilians);
-        const wall = s.objects.find(
-          (o) =>
-            blocking(o) &&
-            distance(from, defensePosition(s.g, o)) < (4.2 / metres) ** 2 &&
-            ground.clear(from, defensePosition(s.g, o), false),
-        );
-        if (wall && (s.tick + unit.id) % BEHAVIOR.zombie.moveEvery === 0 && --wall.hp <= 0)
-          destroyWall(s, wall);
+        infectContacts(s, unit, buckets);
+        const near = nearestVisible(s, buckets, from, 'civil', BEHAVIOR.zombie.sightMetres);
+        goal = near ? unitPoint(s, near) : this.routes.target(from, civilians);
+        attackNearbyWall(s, unit);
       }
       if (goal) desired = heading(from, goal);
-      const velocity = unit.kind === 'zombie' ? 5 : unit.panic ? 9 : 7;
-      const multiplier = ground.movementFactor(from);
-      const step = ((velocity * s.scenario.tickMs) / 1000 / metres) * multiplier;
+      const step = travelDistance(s, unit, ground.movementFactor(from)) / metres;
       this.move(s, unit, motion, buckets, desired, step);
-    }
-    measure?.('aiMovement');
-  }
-
-  private closest(buckets: SpatialIndex, from: Point, range: number, kind: 'civil' | 'zombie') {
-    const options = buckets.kindInBox(
-      kind,
-      from[0] - range,
-      from[1] - range,
-      from[0] + range,
-      from[1] + range,
-    );
-    let best = range * range;
-    let result: Point | undefined;
-    for (const unit of options) {
-      const point = unit.motion!.point;
-      const d = distance(from, point);
-      if (d < best) {
-        best = d;
-        result = point;
-      }
-    }
-    return result;
+    };
   }
 
   private move(
@@ -174,7 +117,8 @@ export class SurfaceMovement {
     step: number,
   ) {
     const from = motion.point;
-    const wander = (s.tick + unit.id) % 8 === 0 ? (s.random() - 0.5) * 1.6 : 0;
+    const wander =
+      due(s, BEHAVIOR.wanderPeriodMs, unit.id * 125) > 0 ? (s.random() - 0.5) * 1.6 : 0;
     const angle = desired ?? motion.heading + wander;
     const side = unit.id % 2 ? 1 : -1;
     for (const offset of turnOptions) {
@@ -185,37 +129,6 @@ export class SurfaceMovement {
       motion.heading = theta;
       buckets.move(unit, positionCell(s.g, next));
       return;
-    }
-  }
-
-  private combat(s: State, buckets: SpatialIndex) {
-    for (const object of s.objects) {
-      const spec = TYPES[object.kind];
-      if (!spec.damage || !spec.rate || !spec.range || s.tick % spec.rate) continue;
-      const from = defensePosition(s.g, object);
-      const range = (spec.range * 6) / this.ground.metres;
-      let target: Unit | undefined;
-      let nearest = range * range;
-      for (const unit of buckets.kindInBox(
-        'zombie',
-        from[0] - range,
-        from[1] - range,
-        from[0] + range,
-        from[1] + range,
-      )) {
-        if (unit.hp <= 0) continue;
-        const to = unit.motion!.point;
-        const d = distance(from, to);
-        if (d > nearest || !this.ground.lineOfSight(from, to)) continue;
-        target = unit;
-        nearest = d;
-      }
-      if (target) emitVisual(s, { kind: 'shot', from: [...from], to: [...target.motion!.point] });
-      if (target && (target.hp -= spec.damage) <= 0) {
-        target.kind = 'dead';
-        buckets.changedKind(target, 'zombie');
-        s.dead++;
-      }
     }
   }
 }

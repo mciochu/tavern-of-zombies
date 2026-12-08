@@ -52,7 +52,7 @@
   {
     "id": "CORE-06",
     "stage": "01",
-    "status": "P",
+    "status": "D",
     "title": "Jednostki miary i czas",
     "accept": "Zmiana tickMs nie zmienia oczekiwanej prędkości i tempa ognia w sekundach.",
     "path": "src/simulation/game.ts",

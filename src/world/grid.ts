@@ -32,7 +32,8 @@ export function pass(g: World, i: number): boolean {
     i < g.cells.length &&
     g.cells[i] !== Terrain.Building &&
     g.cells[i] !== Terrain.Water &&
-    g.cells[i] !== Terrain.Wall
+    g.cells[i] !== Terrain.Wall &&
+    g.cells[i] !== Terrain.Barrier
   );
 }
 export function demo(): World {
