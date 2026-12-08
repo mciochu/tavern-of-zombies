@@ -92,8 +92,16 @@
       <section class="battle">
         <div class="stats">
           <div>Budżet<b id="budget"></b></div>
-          <div>Cywile<b id="civil"></b></div>
-          <div>Zombie<b id="zombie"></b></div>
+          <div>
+            <button class="stat-jump" data-jump="civil" title="Pokaż cywila">
+              Cywile<b id="civil"></b>
+            </button>
+          </div>
+          <div>
+            <button class="stat-jump" data-jump="zombie" title="Pokaż zombie">
+              Zombie<b id="zombie"></b>
+            </button>
+          </div>
           <div>Uratowani<b id="saved"></b></div>
           <div>Wyeliminowani<b id="dead"></b></div>
           <div>Czas<b id="time"></b></div>
@@ -107,10 +115,22 @@
               <span class="blue">■ obrona</span></small
             >
             <small id="map-terrain" hidden></small>
+          </div>
+          <section id="inspector" hidden aria-label="Inspektor wybranego obiektu">
+            <div class="inspector-heading">
+              <span>INSPEKTOR</span
+              ><button id="inspector-close" aria-label="Zamknij inspektor">×</button>
+            </div>
+            <strong id="inspector-name"></strong>
             <div id="building-info" hidden>
               <strong id="building-name"></strong><small id="building-use"></small>
             </div>
-          </div>
+            <dl id="inspector-details"></dl>
+            <div class="inspector-actions">
+              <button id="inspector-center">Wycentruj</button
+              ><button id="inspector-gate" hidden>Steruj bramą</button>
+            </div>
+          </section>
           <button id="tactical" class="map-mode" aria-pressed="false" hidden>Operacyjna</button>
           <div class="map-tools">
             <button id="heat-toggle" aria-pressed="false" title="Zagęszczenie zombie">
@@ -175,13 +195,26 @@
           ><span id="result" role="status"></span><span id="live-status" role="status"></span>
         </div>
         <section class="defense-bar" aria-labelledby="defense-title">
-          <h2 id="defense-title">Rozmieszczanie obrony</h2>
-          <div id="tools"></div>
-          <button id="fortify-line">Linia barykad</button
-          ><button id="fortify-zone">Strefa bezpieczeństwa</button
-          ><button id="gate-control">Steruj bramą</button><button id="inspect">Inspekcja</button
-          ><button id="erase">Usuń konstrukcję</button>
-          <button id="plan-tools" aria-expanded="false">Edytuj plan ▾</button>
+          <div class="tool-header">
+            <h2 id="defense-title">Narzędzia operacji</h2>
+            <span id="tool-active"></span>
+          </div>
+          <nav id="tool-categories" aria-label="Kategorie narzędzi"></nav>
+          <div class="tool-actions">
+            <div id="tools"></div>
+            <button id="fortify-line">Linia barykad</button
+            ><button id="fortify-zone">Strefa bezpieczeństwa</button
+            ><button id="gate-control">Steruj bramą</button><button id="inspect">Inspekcja</button
+            ><button id="erase">Usuń konstrukcję</button>
+            <button id="plan-tools" aria-expanded="false">Edytuj plan ▾</button>
+            <span id="category-report" hidden
+              >Operacja zakończona. Wybierz inspekcję lub rozpocznij nowy plan.</span
+            >
+          </div>
+          <div class="tool-context">
+            <span id="tool-hint"></span><strong id="placement-feedback" role="status"></strong>
+          </div>
+          <small id="category-note" class="sr-only"></small>
         </section>
       </section>
     </main>

@@ -58,6 +58,9 @@ export class CanvasRenderer implements Renderer {
   private tacticalMap?: HTMLCanvasElement;
   private operationalMap?: HTMLCanvasElement;
   selectedBuilding?: Feature;
+  selectedDefense?: number;
+  selectedUnit?: number;
+  selectedZone?: number;
   private detailed?: { state: State; view: string; features: Feature[] };
   private readonly terrain = new Map<number, HTMLCanvasElement>();
   private readonly unitsByChunk = new Map<number, Unit[]>();
@@ -262,6 +265,7 @@ export class CanvasRenderer implements Renderer {
       if (
         range &&
         (this.settings.ranges ||
+          this.selectedDefense === o.id ||
           (this.hover && Math.hypot(x - this.hover[0], y - this.hover[1]) < iconSize))
       ) {
         if (x + range >= left && x - range <= right && y + range >= top && y - range <= bottom)
@@ -319,6 +323,29 @@ export class CanvasRenderer implements Renderer {
         ctx.arc(x, y, 2.4 / metres, 0, Math.PI * 2);
         ctx.stroke();
       }
+    }
+    const chosenDefense = game.objects.find((o) => o.id === this.selectedDefense);
+    const chosenUnit =
+      this.selectedUnit === undefined
+        ? undefined
+        : game.units.find((u) => u.id === this.selectedUnit);
+    const chosenZone = game.zones?.find((z) => z.id === this.selectedZone);
+    const selectedPoint = chosenDefense
+      ? defensePosition(game.g, chosenDefense)
+      : chosenUnit
+        ? interpolated(game, chosenUnit, alpha)
+        : undefined;
+    ctx.strokeStyle = '#ffec8c';
+    ctx.lineWidth = 2 / t.s;
+    if (selectedPoint) {
+      ctx.beginPath();
+      ctx.arc(...selectedPoint, Math.max(iconSize * 0.65, 7 / t.s), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (chosenZone) {
+      ctx.beginPath();
+      trace(ctx, chosenZone.points, true);
+      ctx.stroke();
     }
     if (this.preview && game.phase === 'plan') {
       const {

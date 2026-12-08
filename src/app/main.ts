@@ -5,14 +5,19 @@ import type { Point } from '../world/types.ts';
 import { Minimap } from '../render/overlays/minimap.ts';
 import { bindMainMenu } from '../ui/main-menu.ts';
 import { bindOperations, bindVisualSettings, visualSettings } from '../ui/operations.ts';
-import { toolIcon } from '../ui/icons.ts';
+import { ToolPanel } from '../ui/tool-panel.ts';
+import { tools, phaseTool, disabledReason, phaseCategories } from '../ui/tool-registry.ts';
+import type { Tool } from '../ui/tool-registry.ts';
+import { Inspector, pickSelection } from '../ui/inspector.ts';
+import type { Selection } from '../ui/inspector.ts';
+import { unitPoint } from '../simulation/geometry.ts';
 import { placementError, gateAt, findAt } from '../defense/construction.ts';
 import { positionCell } from '../world/surface.ts';
 import { GameSession } from '../simulation/game.ts';
 import type { CommandResult, CommandError } from '../simulation/commands.ts';
 import type { DefenseKind } from '../simulation/types.ts';
 import { cellMetres } from '../world/coordinates.ts';
-import { buildingLabel, listBuildings, showBuilding } from '../ui/building-panel.ts';
+import { buildingLabel, listBuildings } from '../ui/building-panel.ts';
 import { loadGame, saveGame } from '../ui/save-store.ts';
 import { DEFAULT_SCENARIO, TYPES } from '../scenario/config.ts';
 import { ROAD_STYLES } from '../world/roads.ts';
@@ -28,22 +33,12 @@ import { bindMapPanel } from '../ui/map-panel.ts';
 import { updateHud } from '../ui/hud.ts';
 import { debugOverlay } from '../ui/debug.ts';
 import { pl } from '../i18n/pl.ts';
-type Tool =
-  | DefenseKind
-  | 'erase'
-  | 'inspect'
-  | 'line'
-  | 'zone'
-  | 'gateControl'
-  | 'move'
-  | 'editZone'
-  | 'deleteZone';
 let moveId: number | undefined, editId: number | undefined, vertex: number | undefined;
 let draft: Point[] = [];
 let draftPlan: ReturnType<typeof planFortification> | undefined;
 let source = startingMap(),
   game: GameSession,
-  selected: Tool = 'guard',
+  selected: Tool = 'inspect',
   paused = false;
 const renderer = new CanvasRenderer(element('map', 'canvas'));
 const terrainLabel = byId('map-terrain');
@@ -69,6 +64,61 @@ const minimap = new Minimap(
   renderer.canvas,
   () => game,
 );
+function center(point: Point) {
+  const r = renderer.canvas.getBoundingClientRect();
+  renderer.camera.centerAt(point, r.width, r.height, game.g.n);
+}
+const inspector = new Inspector(
+  center,
+  (id) => {
+    const result = game.execute({ type: 'toggleGateId', id, player: 1 });
+    byId('status').textContent = commandMessage(result, 'Zmieniono stan bramy.');
+    refreshHud();
+  },
+  () => selectObject(),
+);
+function selectObject(selection?: Selection) {
+  inspector.set(selection);
+  renderer.selectedBuilding = selection?.kind === 'building' ? selection.feature : undefined;
+  renderer.selectedDefense = selection?.kind === 'defense' ? selection.id : undefined;
+  renderer.selectedUnit = selection?.kind === 'unit' ? selection.id : undefined;
+  renderer.selectedZone = selection?.kind === 'zone' ? selection.id : undefined;
+  if (game) inspector.update(game);
+}
+const toolPanel = new ToolPanel(choose, (category) => {
+  if (!phaseCategories(game.phase).includes(category)) return;
+  showPlanPanel(false);
+  choose('inspect');
+  selectObject();
+  toolPanel.show(category);
+  toolPanel.update(game);
+});
+function refreshHud() {
+  const allowed = phaseTool(selected, game.phase, !!game.ground);
+  if (allowed !== selected) {
+    choose(allowed);
+    if (game.phase === 'end') toolPanel.show('report');
+  }
+  if (hudPhase !== game.phase) {
+    hudPhase = game.phase;
+    if (game.phase === 'end') toolPanel.show('report');
+  }
+  updateHud(game);
+  toolPanel.update(game);
+  inspector.update(game);
+}
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-jump]'))
+  button.onclick = () => {
+    const kind = button.dataset.jump;
+    const u = game.units.find((u) => u.kind === kind);
+    if (!u) {
+      byId('status').textContent = 'Brak aktywnych jednostek tego rodzaju.';
+      return;
+    }
+    choose('inspect');
+    selectObject({ kind: 'unit', id: u.id });
+    center(unitPoint(game, u));
+  };
 function applyGraphics() {
   const s = renderer.settings;
   byId('minimap-panel').hidden = !s.minimap;
@@ -120,6 +170,7 @@ tactical.onclick = () => {
 let clock: FixedClock;
 const debug = debugOverlay(renderer);
 let hudTick = -1;
+let hudPhase: string | undefined;
 function reset() {
   loadWorld(source);
 }
@@ -141,7 +192,10 @@ function setSession(next: GameSession) {
   game = next;
   byId('plan-panel').hidden = true;
   byId('plan-tools').setAttribute('aria-expanded', 'false');
-  if (['line', 'zone', 'move', 'editZone', 'deleteZone'].includes(selected)) choose('inspect');
+  choose('inspect');
+  if (game.phase === 'run') toolPanel.show('command');
+  if (game.phase === 'end') toolPanel.show('report');
+  selectObject();
   renderer.effects.clear();
   renderer.preview = undefined;
   renderer.hover = undefined;
@@ -155,7 +209,6 @@ function setSession(next: GameSession) {
   byId('result').textContent = '';
   byId('maptitle').textContent = game.g.label;
   terrainLabel.hidden = true;
-  showBuilding();
   listBuildings(game.g);
   renderer.selectedBuilding = undefined;
   renderer.camera.maxZoom = Math.min(
@@ -164,7 +217,7 @@ function setSession(next: GameSession) {
   );
   tactical.hidden = !game.g.geography;
   byId('map-attribution').hidden = !game.g.geography;
-  updateHud(game);
+  refreshHud();
 }
 function updateDraft(point?: Point) {
   const active =
@@ -217,48 +270,73 @@ function updateDraft(point?: Point) {
   element('fortify-finish', 'button').disabled =
     !complete || !!plan?.error || (editing && vertex !== undefined);
   element('fortify-undo', 'button').disabled = editing || !draft.length;
+  element('fortify-finish', 'button').title =
+    plan?.error ??
+    (!complete
+      ? 'Najpierw wskaż wymagane punkty.'
+      : editing && vertex !== undefined
+        ? 'Zakończ edycję wierzchołka.'
+        : 'Zatwierdź obrys.');
+  element('fortify-undo', 'button').title = editing
+    ? 'Edycja istniejącego obwodu używa narzędzi wierzchołków.'
+    : !draft.length
+      ? 'Brak punktów do cofnięcia.'
+      : 'Usuń ostatni punkt.';
+  element('vertex-insert', 'button').title =
+    vertex === undefined
+      ? 'Wskaż wierzchołek.'
+      : draft.length >= 12
+        ? 'Maksymalnie 12 wierzchołków.'
+        : 'Dodaj punkt.';
+  element('vertex-remove', 'button').title =
+    vertex === undefined
+      ? 'Wskaż wierzchołek.'
+      : draft.length <= 3
+        ? 'Minimum 3 wierzchołki.'
+        : 'Usuń punkt.';
   element('fortify-finish', 'button').textContent = editing ? 'Zatwierdź' : 'Zbuduj';
 }
 function choose(k: Tool) {
+  if (game) {
+    const reason = disabledReason(k, game.phase, !!game.ground, game.budget);
+    if (reason) {
+      byId('status').textContent = reason;
+      return;
+    }
+  }
   selected = k;
   moveId = editId = vertex = undefined;
   draft = [];
   draftPlan = undefined;
   updateDraft();
   renderer.preview = undefined;
-  for (const b of byId('tools').querySelectorAll('button'))
-    b.classList.toggle('active', b.dataset.kind === k);
-  byId('erase').classList.toggle('active', k === 'erase');
-  byId('inspect').classList.toggle('active', k === 'inspect');
-  for (const [id, tool] of [
-    ['fortify-line', 'line'],
-    ['fortify-zone', 'zone'],
-    ['gate-control', 'gateControl'],
-  ])
-    byId(id).classList.toggle('active', k === tool);
+  byId('placement-feedback').textContent = '';
+  if (k !== 'inspect') selectObject();
+  if (k !== 'inspect') showPlanPanel(false);
+  toolPanel.select(k);
+  if (game) toolPanel.update(game);
 }
-for (const kind of Object.keys(TYPES) as DefenseKind[]) {
-  const b = document.createElement('button');
-  b.append(toolIcon(kind), document.createTextNode(pl.defense[kind] + ' · ' + TYPES[kind].cost));
-  b.dataset.kind = kind;
-  b.onclick = () => choose(kind);
-  byId('tools').append(b);
-}
-choose(selected);
 element('erase', 'button').onclick = () => choose('erase');
 element('start', 'button').onclick = () => {
   if (game.start()) {
-    if (['line', 'zone', 'move', 'editZone', 'deleteZone'].includes(selected))
-      choose('gateControl');
+    choose('gateControl');
+    showPlanPanel(false);
     paused = false;
-    updateHud(game);
+    refreshHud();
   }
 };
 element('pause', 'button').onclick = () => {
   paused = !paused;
   element('pause', 'button').textContent = paused ? pl.resume : pl.pause;
 };
-element('reset', 'button').onclick = reset;
+element('reset', 'button').onclick = () => {
+  if (
+    (game.phase !== 'plan' || game.objects.length) &&
+    !window.confirm('Rozpocząć nowy plan? Bieżące niezapisane zmiany zostaną utracone.')
+  )
+    return;
+  reset();
+};
 element('repeat-plan', 'button').onclick = () => {
   if (!window.confirm('Powtórzyć operację z zatwierdzonym planem i tym samym seedem?')) return;
   try {
@@ -296,6 +374,17 @@ bindCanvas(
   renderer,
   () => game.g,
   (point) => {
+    if (selected === 'inspect') {
+      const r = renderer.canvas.getBoundingClientRect(),
+        t = renderer.camera.transform(r.width, r.height, game.g.n);
+      selectObject(pickSelection(game, point, 7 / t.s));
+      return;
+    }
+    const reason = disabledReason(selected, game.phase, !!game.ground, game.budget);
+    if (reason) {
+      byId('status').textContent = reason;
+      return;
+    }
     if (selected === 'move') {
       if (!moveId) {
         const o = game.ground
@@ -325,7 +414,7 @@ bindCanvas(
       );
       if (result.ok) {
         choose('inspect');
-        updateHud(game);
+        refreshHud();
       }
       return;
     }
@@ -344,7 +433,7 @@ bindCanvas(
             const result = game.execute({ type: 'removeZone', id: zone.id, player: 1 });
             byId('status').textContent = commandMessage(result, 'Usunięto strefę.');
             choose('inspect');
-            updateHud(game);
+            refreshHud();
           }
           return;
         }
@@ -380,7 +469,7 @@ bindCanvas(
         result,
         gate?.open === false ? 'Brama zamknięta.' : 'Brama otwarta.',
       );
-      updateHud(game);
+      refreshHud();
       return;
     }
     if (selected === 'line' || selected === 'zone') {
@@ -390,10 +479,6 @@ bindCanvas(
       }
       return;
     }
-    const building = game.ground?.buildingAt(point);
-    renderer.selectedBuilding = building;
-    showBuilding(building);
-    if (selected === 'inspect' || (building && selected !== 'erase')) return;
     const i = positionCell(game.g, point);
     const object =
       selected === 'erase'
@@ -417,15 +502,22 @@ bindCanvas(
       result,
       selected === 'erase' ? 'Usunięto konstrukcję.' : pl.placed,
     );
-    updateHud(game);
+    refreshHud();
   },
   (point) => {
     renderer.hover = point;
     renderer.preview = undefined;
+    const feedback = byId('placement-feedback');
+    feedback.textContent = '';
     if (selected === 'line' || selected === 'zone' || selected === 'editZone') updateDraft(point);
     if (selected === 'move' && moveId && point) {
       const o = game.objects.find((o) => o.id === moveId);
-      if (o) renderer.preview = { point, kind: o.kind, valid: !moveError(game, o, point, 1) };
+      if (o) {
+        const error = moveError(game, o, point, 1);
+        renderer.preview = { point, kind: o.kind, valid: !error };
+        feedback.textContent = error ? commandErrors[error] : 'Przesunięcie · koszt 0';
+        feedback.dataset.valid = String(!error);
+      }
     }
     if (
       point &&
@@ -439,13 +531,17 @@ bindCanvas(
       selected !== 'deleteZone' &&
       game.phase === 'plan'
     ) {
-      const valid = !placementError(
+      const error = placementError(
         game,
         selected,
         positionCell(game.g, point),
         game.ground ? point : undefined,
       );
-      renderer.preview = { point, kind: selected, valid };
+      renderer.preview = { point, kind: selected, valid: !error };
+      feedback.textContent = error
+        ? commandErrors[error]
+        : 'Koszt ' + TYPES[selected].cost + ' · po budowie ' + (game.budget - TYPES[selected].cost);
+      feedback.dataset.valid = String(!error);
     }
     const building = point && game.ground?.buildingAt(point);
     const label = building && buildingLabel(building);
@@ -541,7 +637,7 @@ function frame(now: number) {
     () => game.step(),
   );
   if (hudTick !== game.tick) {
-    updateHud(game);
+    refreshHud();
     hudTick = game.tick;
   }
   if (now - lastRender + 1 >= 1000 / renderer.settings.fps) {
@@ -583,7 +679,7 @@ element('fortify-finish', 'button').onclick = () => {
     byId('status').textContent = commandMessage(result, 'Zmieniono obwód strefy.');
     if (result.ok) {
       choose('inspect');
-      updateHud(game);
+      refreshHud();
     }
     return;
   }
@@ -593,7 +689,7 @@ element('fortify-finish', 'button').onclick = () => {
         ? 'Strefa utworzona. Wpuść cywilów, następnie zamknij bramę.'
         : 'Zbudowano linię barykad.';
     choose('inspect');
-    updateHud(game);
+    refreshHud();
   } else updateDraft();
 };
 function showPlanPanel(show: boolean) {
@@ -624,8 +720,12 @@ function planAction(type: 'undoPlan' | 'redoPlan' | 'refundPlan') {
         ? 'Ponowiono zmianę.'
         : 'Wyczyszczono plan obrony.',
   );
-  if (result.ok) choose('inspect');
-  updateHud(game);
+  if (result.ok) {
+    choose('inspect');
+    selectObject();
+    toolPanel.show('edit');
+  }
+  refreshHud();
 }
 element('undo-plan', 'button').onclick = () => planAction('undoPlan');
 element('redo-plan', 'button').onclick = () => planAction('redoPlan');
@@ -638,7 +738,11 @@ renderer.canvas.oncontextmenu = (e) => {
   choose('inspect');
 };
 window.addEventListener('keydown', (e) => {
-  if (e.target instanceof HTMLElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName))
+  if (
+    e.key !== 'Escape' &&
+    e.target instanceof HTMLElement &&
+    ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)
+  )
     return;
   if (menu.isOpen()) return;
   const key = e.key.toLowerCase();
@@ -648,13 +752,15 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (key === 'escape') {
-    choose('inspect');
-    showPlanPanel(false);
-    operations.show(false);
+    if (!byId('operations-panel').hidden) operations.show(false);
+    else if (!byId('plan-panel').hidden) showPlanPanel(false);
+    else if (selected !== 'inspect') choose('inspect');
+    else if (inspector.selection) selectObject();
+    else menu.open();
+    return;
   }
-  const k = ['wall', 'gate', 'guard', 'heavy', 'safe'] as const;
-  const i = Number(key) - 1;
-  if (i >= 0 && i < k.length) choose(k[i]);
+  const shortcut = (Object.keys(tools) as Tool[]).find((k) => tools[k].shortcut === key);
+  if (shortcut && game.phase === 'plan') choose(shortcut);
   if (key === 'w') renderer.camera.panY += 45;
   if (key === 's') renderer.camera.panY -= 45;
   if (key === 'a') renderer.camera.panX += 45;

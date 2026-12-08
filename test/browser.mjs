@@ -39,8 +39,9 @@ try {
   for (const viewport of [
     { width: 1440, height: 900 },
     { width: 390, height: 844 },
+    { width: 844, height: 390 },
   ]) {
-    const page = await browser.newPage({ viewport, hasTouch: viewport.width < 500 });
+    const page = await browser.newPage({ viewport, hasTouch: viewport.width < 900 });
     const errors = [];
     page.on('pageerror', (err) => errors.push(err.message));
     let mapTiles = 0;
@@ -60,6 +61,8 @@ try {
     }
     await page.goto(url + '?debug=1', { waitUntil: 'domcontentloaded' });
     await page.locator('#menu-resume').click();
+    const category = async (id) => page.locator('[data-category=' + id + ']').click();
+    assert.equal(await page.locator('#tool-active').textContent(), 'Inspekcja');
     assert.match(await page.locator('#maptitle').textContent(), /Janik/);
     assert.ok(await page.locator('#map-attribution').isVisible());
     await page.waitForFunction(
@@ -94,12 +97,51 @@ try {
       () => document.querySelector('#map').dataset.basemap === 'operational',
     );
     assert.equal(await page.locator('html').evaluate((el) => el.scrollHeight), viewport.height);
+    await category('defense');
+    await page.locator('[data-kind=guard]').click();
+    const cameraBefore = await page.locator('#map').boundingBox();
+    if (viewport.width !== 1440) {
+      const cdp = await page.context().newCDPSession(page);
+      const x = Math.round(cameraBefore.x + cameraBefore.width * 0.5),
+        y = Math.round(cameraBefore.y + cameraBefore.height * 0.5);
+      const fingers = [
+        { x: x - 22, y, id: 1 },
+        { x: x + 22, y, id: 2 },
+      ];
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers });
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [
+          { x: x - 38, y: y - 5, id: 1 },
+          { x: x + 38, y: y + 5, id: 2 },
+        ],
+      });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      assert.equal(await page.locator('#budget').textContent(), '1000');
+      await page.locator('#fit').click();
+      await cdp.detach();
+    }
     const bounds = await page.locator('#map').boundingBox();
     const side = Math.min(bounds.width, bounds.height);
     await page
       .locator('#map')
       .click({ position: { x: bounds.width / 2, y: (bounds.height - side) / 2 + side * 0.09 } });
     assert.equal(await page.locator('#budget').textContent(), '915');
+    await category('inspect');
+    await page
+      .locator('#map')
+      .click({ position: { x: bounds.width / 2, y: (bounds.height - side) / 2 + side * 0.09 } });
+    assert.equal(await page.locator('#inspector-name').textContent(), 'Posterunek');
+    assert.match(await page.locator('#inspector-details').textContent(), /30 m/);
+    assert.equal(await page.locator('#budget').textContent(), '915');
+    await page.locator('#inspector-close').click();
+    await page.locator('[data-jump=civil]').click();
+    assert.match(await page.locator('#inspector-name').textContent(), /Cywil #/);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#inspector').isVisible(), false);
+    await page.locator('#fit').click();
+
+    await category('edit');
     await page.locator('#plan-tools').click();
     await page.locator('#undo-plan').click();
     assert.equal(await page.locator('#budget').textContent(), '1000');
@@ -107,6 +149,7 @@ try {
     assert.equal(await page.locator('#budget').textContent(), '915');
     await page.locator('#plan-close').click();
     if (viewport.width === 1440) {
+      await category('edit');
       await page.locator('#plan-tools').click();
       await page.locator('#move-defense').click();
       const p = { x: bounds.width / 2, y: (bounds.height - side) / 2 + side * 0.09 };
@@ -119,6 +162,7 @@ try {
       await page.keyboard.press('Control+y');
       assert.match(await page.locator('#status').textContent(), /Ponowiono/);
     }
+    await category('edit');
     await page.locator('#plan-tools').click();
     page.once('dialog', (d) => d.accept());
     await page.locator('#refund-plan').click();
@@ -127,6 +171,19 @@ try {
     assert.equal(await page.locator('#budget').textContent(), '915');
     await page.locator('#plan-close').click();
     console.log('Edycja planu: undo, redo, zwrot OK');
+    if (viewport.width !== 1440) {
+      await category('zones');
+      await page.locator('#fortify-zone').click();
+      assert.equal(await page.locator('#fortify-finish').isVisible(), true);
+      assert.ok(await page.locator('#fortify-finish').isDisabled());
+      assert.ok(await page.locator('#fortify-finish').getAttribute('title'));
+      await page.locator('#fortify-cancel').click();
+      assert.equal(await page.locator('#fortify-panel').isVisible(), false);
+      await category('zones');
+      await page.locator('#fortify-zone').click();
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('#fortify-panel').isVisible(), false);
+    }
 
     if (viewport.width === 1440) {
       const world = startingMap(),
@@ -151,17 +208,20 @@ try {
           }
         }
       assert.ok(points, 'testowa strefa na otwartym terenie Janika');
+      await category('zones');
       await page.locator('#fortify-zone').click();
       for (const point of points) await page.locator('#map').click({ position: screen(point) });
       assert.match(await page.locator('#fortify-status').textContent(), /Koszt/);
       await page.locator('#fortify-finish').click();
       assert.match(await page.locator('#status').textContent(), /Strefa utworzona/);
       const gate = plan.objects.find((o) => o.kind === 'gate');
+      await category('command');
       await page.locator('#gate-control').click();
       await page.locator('#map').click({ position: screen(gate.point) });
       assert.match(await page.locator('#status').textContent(), /Brama zamknięta/);
       await page.locator('#map').click({ position: screen(gate.point) });
       assert.match(await page.locator('#status').textContent(), /Brama otwarta/);
+      await category('edit');
       await page.locator('#plan-tools').click();
       await page.locator('#edit-zone').click();
       await page.locator('#map').click({ position: screen(plan.target) });
@@ -173,6 +233,7 @@ try {
       await page.locator('#fortify-finish').click();
       assert.match(await page.locator('#status').textContent(), /Zmieniono obwód/);
       await page.keyboard.press('Control+z');
+      await category('inspect');
       await page.locator('#inspect').click();
       console.log('Strefa wielokątowa, brama i edycja obwodu OK');
     }
@@ -185,6 +246,15 @@ try {
     );
     await page.locator('#operations-close').click();
     await page.locator('#start').click();
+    assert.equal(await page.locator('[data-category=defense]').isVisible(), false);
+    assert.equal(
+      await page.locator('[data-category=command]').getAttribute('aria-pressed'),
+      'true',
+    );
+    assert.equal(await page.locator('#start').isVisible(), false);
+    await page.keyboard.press('3');
+    assert.equal(await page.locator('#tool-active').textContent(), 'Steruj bramą');
+
     await page.waitForFunction(() => Number(document.querySelector('#zombie').textContent) > 0);
     await page.locator('#pause').click();
     await page.locator('#operations-toggle').click();
@@ -193,6 +263,8 @@ try {
       document.querySelector('#status').textContent.includes('Wczytano'),
     );
     assert.equal(await page.locator('#zombie').textContent(), '0');
+    assert.equal(await page.locator('[data-category=defense]').isVisible(), true);
+    assert.equal(await page.locator('#tool-active').textContent(), 'Inspekcja');
     await page.locator('#operations-close').click();
     await page.locator('#plus').click();
     await page.locator('#fit').click();

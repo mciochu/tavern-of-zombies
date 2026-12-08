@@ -193,18 +193,18 @@ Powiązanie: DMG-01/02/03/04/05/06/07/08.
 
 Powiązanie: UI-01/02/03/05/06/07/08/09/12/14/15/17.
 
-- [ ] AUD-T128 — Wybranie obiektu nie stawia innego obiektu pod kursorem.
+- [x] AUD-T128 — Wybranie obiektu nie stawia innego obiektu pod kursorem.
 - [x] AUD-T129 — Undo i redo przywracają identyczny koszt i geometrię.
 - [x] AUD-T130 — Nowa akcja po undo usuwa niedostępną gałąź redo.
 - [ ] AUD-T131 — Refund All nie usuwa mapy, postępu ani zapisów.
 - [ ] AUD-T132 — Podgląd i faktyczna cena są zgodne po zmianie bonusu.
-- [ ] AUD-T133 — Zmiana fazy przełącza zakładki narzędzi.
+- [x] AUD-T133 — Zmiana fazy przełącza zakładki narzędzi.
 - [ ] AUD-T134 — Każdy wyłączony przycisk ma przyczynę.
-- [ ] AUD-T135 — Brak zasięgu jest pokazany w inspektorze, nie tylko przez milczenie.
-- [ ] AUD-T136 — ESC anuluje najbliższy modal lub narzędzie.
-- [ ] AUD-T137 — Pinch i przesuwanie kamery nie generują komend budowania.
-- [ ] AUD-T138 — Telefon pionowy ma dostęp do zatwierdzenia i anulowania.
-- [ ] AUD-T139 — Telefon poziomy zachowuje czytelną mapę i narzędzia.
+- [x] AUD-T135 — Brak zasięgu jest pokazany w inspektorze, nie tylko przez milczenie.
+- [x] AUD-T136 — ESC anuluje najbliższy modal lub narzędzie.
+- [x] AUD-T137 — Pinch i przesuwanie kamery nie generują komend budowania.
+- [x] AUD-T138 — Telefon pionowy ma dostęp do zatwierdzenia i anulowania.
+- [x] AUD-T139 — Telefon poziomy zachowuje czytelną mapę i narzędzia.
 - [ ] AUD-T140 — Alternatywna kolorystyka posiada dodatkowe oznaczenie kształtem.
 - [ ] AUD-T141 — Wybór obiektu z raportu centruje kamerę albo wyjaśnia brak obiektu.
 - [x] AUD-T142 — Ponowienie operacji zachowuje plan, nie uszkodzenia z poprzedniej epidemii.
@@ -261,7 +261,7 @@ Powiązanie: QA-03/04/05/06/07/08/09/11.
 - [ ] AUD-T173 — Zmiana renderera nie zmienia geometrii kolizji.
 - [ ] AUD-T174 — Wyłączenie dźwięku nie wyłącza komunikatu wizualnego.
 - [ ] AUD-T175 — Stary zapis pozostaje dostępny po nieudanej migracji.
-- [ ] AUD-T176 — Testy desktop i telefon przechodzą bez błędów JS.
+- [x] AUD-T176 — Testy desktop i telefon przechodzą bez błędów JS.
 - [ ] AUD-T177 — Wdrożenie wadliwej wersji jest blokowane przed przełączeniem produkcji.
 - [ ] AUD-T178 — Rollback przywraca działającą wersję bez usuwania danych graczy.
 

@@ -239,20 +239,20 @@ Kod bazowy: `src/app/main.ts`. Źródła domeny: P1,P2,P3,DESIGN. Zależności: 
 
 | ID    | Stan | Funkcja                     | Kryterium akceptacji                                  |
 | ----- | ---- | --------------------------- | ----------------------------------------------------- |
-| UI-01 | P    | Tryby narzędzi              | W danej chwili aktywne tylko jedno narzędzie.         |
-| UI-02 | M    | Kategorie przygotowania     | Zakładki obrona, strefy, budynki, ewakuacja.          |
-| UI-03 | M    | Kategorie epidemii          | Zakładki dowodzenie, wsparcie i inspekcja.            |
-| UI-04 | P    | Inspektor kontekstowy       | Pokazuje aktualne parametry wybranego obiektu.        |
+| UI-01 | D    | Tryby narzędzi              | W danej chwili aktywne tylko jedno narzędzie.         |
+| UI-02 | P    | Kategorie przygotowania     | Zakładki obrona, strefy, budynki, ewakuacja.          |
+| UI-03 | P    | Kategorie epidemii          | Zakładki dowodzenie, wsparcie i inspekcja.            |
+| UI-04 | D    | Inspektor kontekstowy       | Pokazuje aktualne parametry wybranego obiektu.        |
 | UI-05 | D    | Przesuwanie konstrukcji     | Zmiana położenia zachowuje ID i rozlicza różnicę.     |
 | UI-06 | D    | Cofnij i ponów              | Stan ekonomii i geometrii wraca dokładnie.            |
 | UI-07 | D    | Refund All                  | Przywraca plan bez podwójnego zwrotu.                 |
 | UI-08 | P    | Podgląd kosztu              | Podgląd i zatwierdzenie używają tej samej walidacji.  |
 | UI-09 | M    | Zaznaczanie grupy           | Akcje działają wyłącznie na uprawnionych obiektach.   |
-| UI-10 | M    | Skok kamery ze statystyk    | Wybrany wiersz prowadzi do istniejącej jednostki.     |
+| UI-10 | D    | Skok kamery ze statystyk    | Wybrany wiersz prowadzi do istniejącej jednostki.     |
 | UI-11 | M    | Skróty konfigurowalne       | Konflikt skrótów jest zgłaszany.                      |
 | UI-12 | D    | Powiększenie dotykowe       | Gest nie stawia konstrukcji.                          |
 | UI-13 | M    | Obrót kamery                | Kliknięcie po obrocie zachowuje współrzędne.          |
-| UI-14 | P    | Responsywność               | Wszystkie narzędzia osiągalne przy 390×844 i 844×390. |
+| UI-14 | D    | Responsywność               | Wszystkie narzędzia osiągalne przy 390×844 i 844×390. |
 | UI-15 | M    | Samouczek kontekstowy       | Brak bramy wywołuje wskazówkę.                        |
 | UI-16 | M    | Automatyczna pauza startowa | Opcja nie zmienia stanu symulacji.                    |
 | UI-17 | D    | Powtórzenie z planem        | Ponowny start odtwarza zatwierdzony plan.             |
