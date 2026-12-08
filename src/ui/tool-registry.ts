@@ -68,7 +68,7 @@ export const tools: Record<Tool, Spec> = {
   },
   safe: {
     label: pl.defense.safe,
-    hint: 'Wskaż miejsce schronu. Ocalenie następuje zgodnie z regułami ochrony.',
+    hint: 'Wskaż miejsce schronu. Zapewnia czasową ochronę maksymalnie 20 osobom; nie wywozi ich z mapy.',
     category: 'zones',
     phases: plan,
     cost: TYPES.safe.cost,

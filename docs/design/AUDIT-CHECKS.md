@@ -54,14 +54,14 @@ Powiązanie: BLD-03/04/05/08/09/10/14/16.
 Powiązanie: POP-05/06/08/09/10.
 
 - [ ] AUD-T033 — Rozdział ludności w budynkach sumuje się do populacji scenariusza.
-- [ ] AUD-T034 — Osoba chroniona nadal jest w sesji pod tym samym ID.
-- [ ] AUD-T035 — Przełamanie obwodu przywraca zagrożenie bez teleportacji.
-- [ ] AUD-T036 — Ewakuowany nie wraca do aktywnej populacji.
+- [x] AUD-T034 — Osoba chroniona nadal jest w sesji pod tym samym ID.
+- [x] AUD-T035 — Przełamanie obwodu przywraca zagrożenie bez teleportacji.
+- [x] AUD-T036 — Ewakuowany nie wraca do aktywnej populacji.
 - [x] AUD-T037 — Zakażenie tej samej osoby przez kilka kontaktów jest rozliczane raz.
 - [ ] AUD-T038 — Zewnętrzne wsparcie nie zwiększa liczby mieszkańców.
 - [ ] AUD-T039 — Mobilizacja cywila zachowuje jego ID i ledger.
-- [ ] AUD-T040 — Śmierć osoby zakażonej nie tworzy dodatkowej osoby w aktualnym stanie.
-- [ ] AUD-T041 — Przepełnienie strefy nie usuwa nadmiarowych osób.
+- [x] AUD-T040 — Śmierć osoby zakażonej nie tworzy dodatkowej osoby w aktualnym stanie.
+- [x] AUD-T041 — Przepełnienie strefy nie usuwa nadmiarowych osób.
 - [ ] AUD-T042 — Raport końcowy rozdziela ochronę, wywóz, zakażenie i śmierć.
 
 ## Zachowanie tłumu
@@ -213,7 +213,7 @@ Powiązanie: UI-01/02/03/05/06/07/08/09/12/14/15/17.
 
 Powiązanie: PROG-01/02/03/04/05/06/07/09/10/11.
 
-- [ ] AUD-T143 — Brak cywilów na zewnątrz nie powoduje błędnego automatycznego zwycięstwa.
+- [x] AUD-T143 — Brak cywilów na zewnątrz nie powoduje błędnego automatycznego zwycięstwa.
 - [ ] AUD-T144 — Odizolowany zombie nie blokuje jawnej reguły zakończenia.
 - [ ] AUD-T145 — Timeout ma raport i nie jest automatycznie porażką w każdym trybie.
 - [ ] AUD-T146 — Nagroda za ten sam wynik jest przyznana tylko raz.

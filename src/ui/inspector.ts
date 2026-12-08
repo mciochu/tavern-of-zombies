@@ -4,6 +4,7 @@ import { Terrain } from '../world/types.ts';
 import { defensePosition } from '../world/surface.ts';
 import { unitPoint, metresPerCell, squaredDistance } from '../simulation/geometry.ts';
 import { polygon, polygonArea } from '../world/polygon.ts';
+import { zoneCapacity } from '../simulation/protection.ts';
 import { zoneStatus } from '../defense/zones.ts';
 import { TYPES, BEHAVIOR } from '../scenario/config.ts';
 import { pl } from '../i18n/pl.ts';
@@ -30,7 +31,7 @@ const stateLabels = {
 const unitLabels: Record<UnitKind, string> = {
   civil: 'Cywil',
   zombie: 'Zombie',
-  saved: 'Uratowany',
+  saved: 'Ewakuowany',
   dead: 'Wyeliminowany',
 };
 const terrainLabels = [
@@ -102,6 +103,13 @@ export function describe(s: State, selection: Selection): Details {
           s.ground ? BEHAVIOR.shelterMetres + ' m · wymaga dostępności' : 'Komórka schronu',
         ],
         ['Zasięg ostrzału', 'Brak'],
+        [
+          'Chronieni',
+          s.units.filter((u) => u.protection?.kind === 'shelter' && u.protection.id === o.id)
+            .length +
+            ' / ' +
+            BEHAVIOR.shelterCapacity,
+        ],
       );
     else rows.push(['Zasięg ostrzału', 'Brak']);
     if (o.kind === 'gate') rows.push(['Przejście', o.open === false ? 'Zamknięte' : 'Otwarte']);
@@ -115,13 +123,34 @@ export function describe(s: State, selection: Selection): Details {
   }
   if (selection.kind === 'unit') {
     const u = s.units.find((u) => u.id === selection.id);
-    if (!u) return missing;
+    if (!u) {
+      const person = s.terminalPeople?.find((p) => p.id === selection.id);
+      if (!person) return missing;
+      return {
+        title: unitLabels[person.kind] + ' #' + person.id,
+        point: person.point ?? [(person.i % s.g.n) + 0.5, Math.floor(person.i / s.g.n) + 0.5],
+        rows: [
+          ['Stan', unitLabels[person.kind]],
+          ['Krok końcowy', String(person.tick)],
+          ['Pozycja', 'Ostatnia znana pozycja'],
+        ],
+        missing: true,
+      };
+    }
     return {
       title: unitLabels[u.kind] + ' #' + u.id,
       point: unitPoint(s, u),
       rows: [
         ['HP', String(u.hp)],
-        ['Stan', unitLabels[u.kind]],
+        [
+          'Stan',
+          u.protection
+            ? 'Chroniony · ' +
+              (u.protection.kind === 'zone' ? 'strefa' : 'schron') +
+              ' #' +
+              u.protection.id
+            : unitLabels[u.kind],
+        ],
         ['Panika', u.panic > 0 ? Math.ceil(u.panic * s.scenario.tickMs) + ' ms' : 'Nie'],
         ['Sterowanie', 'Brak bezpośredniego sterowania'],
       ],
@@ -138,6 +167,12 @@ export function describe(s: State, selection: Selection): Details {
       rows: [
         ['Stan', stateLabels[zoneStatus(s, z)]],
         ['Segmenty', members.length + ' / ' + z.segments],
+        [
+          'Chronieni',
+          s.units.filter((u) => u.protection?.kind === 'zone' && u.protection.id === z.id).length +
+            ' / ' +
+            zoneCapacity(s, z),
+        ],
         [
           'Powierzchnia',
           Math.round(polygonArea(z.points) * metres * metres).toLocaleString('pl-PL') + ' m²',

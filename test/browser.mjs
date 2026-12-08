@@ -3,6 +3,8 @@ import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { startingMap } from '../src/maps/starting-map.ts';
 import { GameSession } from '../src/simulation/game.ts';
+import { grid } from '../src/world/grid.ts';
+import { resolveProtection } from '../src/simulation/protection.ts';
 import { planFortification } from '../src/defense/zones.ts';
 import { pathToFileURL } from 'node:url';
 if (process.env.GITHUB_ACTIONS === 'true') {
@@ -348,6 +350,52 @@ try {
         document.querySelector('#status').textContent.includes('Wczytano'),
       );
       console.log('10 km, cztery części mapy, deduplikacja, Web Worker, budynki i zapis OK');
+    }
+    if (viewport.width === 1440) {
+      const session = new GameSession(grid(100), { population: 5 });
+      assert.ok(session.place('safe', 5050));
+      session.start();
+      for (const [index, u] of session.units.entries()) {
+        u.kind = index === 0 ? 'civil' : index === 1 ? 'zombie' : 'civil';
+        u.hp = index === 1 ? 2 : 1;
+        u.i = u.previous = index === 0 ? 5050 : 8080;
+      }
+      resolveProtection(session);
+      session.phase = 'end';
+      session.outcome = 'timeout';
+      await page.evaluate(
+        (snapshot) =>
+          new Promise((resolve, reject) => {
+            const request = indexedDB.open('tavern-of-zombies', 1);
+            request.onsuccess = () => {
+              const db = request.result,
+                tx = db.transaction('saves', 'readwrite');
+              tx.objectStore('saves').put({ time: Date.now(), snapshot }, 'current');
+              tx.oncomplete = () => {
+                db.close();
+                resolve();
+              };
+              tx.onerror = () => reject(tx.error);
+            };
+            request.onerror = () => reject(request.error);
+          }),
+        session.snapshot(),
+      );
+      if (!(await page.locator('#operations-panel').isVisible()))
+        await page.locator('#operations-toggle').click();
+      await page.locator('#resume-save').click();
+      await page.waitForFunction(() => document.querySelector('#protected').textContent === '1');
+      assert.equal(await page.locator('#civil').textContent(), '3');
+      assert.equal(await page.locator('#saved').textContent(), '0');
+      assert.match(
+        await page.locator('#result').textContent(),
+        /chronieni: 1 · ewakuowani: 0 · zakażeni: 1 · martwi: 0/,
+      );
+      await page.locator('#operations-close').click();
+      await page.locator('[data-jump=protected]').click();
+      assert.match(await page.locator('#inspector-details').textContent(), /Chroniony · schron/);
+      await page.locator('#inspector-close').click();
+      console.log('Trwała populacja, wynik, przydział i skok do chronionego OK');
     }
     if (!(await page.locator('#operations-panel').isVisible()))
       await page.locator('#operations-toggle').click();

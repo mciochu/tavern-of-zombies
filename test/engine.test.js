@@ -53,7 +53,7 @@ test('zachowanie populacji i deterministyczność', () => {
   };
   const a = make();
   assert.deepEqual(a, make());
-  assert.equal(a.civil + a.zombie + a.saved + a.dead, 200);
+  assert.equal(a.civil + a.protected + a.zombie + a.saved + a.dead, 200);
 });
 test('zakaz budowy podczas epidemii', () => {
   const a = new Game(grid(10), { population: 30 });
@@ -73,13 +73,15 @@ test('brak środków, nieprawidłowy indeks i duplikat', () => {
   assert.equal(a.place('wall', 2), false);
   assert.equal(a.budget, 0);
 });
-test('schron ewakuuje cywila', () => {
+test('schron chroni cywila', () => {
   const a = new Game(grid(10), { population: 10 });
   a.start();
   const u = a.units.find((u) => u.kind === 'civil');
-  a.objects.push({ kind: 'safe', i: u.i, hp: 0, base: 0 });
+  a.objects.push({ id: 1, kind: 'safe', i: u.i, hp: 0, base: 0 });
+  a.random = () => 0.99;
   a.step();
-  assert.ok(a.saved > 0);
+  assert.ok(a.counts().protected > 0);
+  assert.equal(a.saved, 0);
 });
 test('barykada nie blokuje jednostki na jej polu', () => {
   const a = new Game(grid(10), { population: 10 });

@@ -482,7 +482,7 @@
   {
     "id": "POP-05",
     "stage": "02",
-    "status": "M",
+    "status": "P",
     "title": "Stan osoby",
     "accept": "W budynku, na zewnątrz, chroniona, w transporcie, ewakuowana, zakażona, martwa są rozłączne.",
     "path": "src/simulation/game.ts",
@@ -492,7 +492,7 @@
   {
     "id": "POP-06",
     "stage": "02",
-    "status": "M",
+    "status": "D",
     "title": "Bilans populacji",
     "accept": "Każdy tick zachowuje liczbę osób z uwzględnieniem jawnych dopływów.",
     "path": "src/simulation/game.ts",
@@ -502,7 +502,7 @@
   {
     "id": "POP-07",
     "stage": "02",
-    "status": "M",
+    "status": "P",
     "title": "Pojemność miejsca",
     "accept": "Brak wolnego miejsca kieruje do alternatywy.",
     "path": "src/simulation/game.ts",
@@ -512,7 +512,7 @@
   {
     "id": "POP-08",
     "stage": "02",
-    "status": "M",
+    "status": "D",
     "title": "Ewidencja chronionych",
     "accept": "Chroniony cywil pozostaje w stanie sesji.",
     "path": "src/simulation/game.ts",
@@ -522,7 +522,7 @@
   {
     "id": "POP-09",
     "stage": "02",
-    "status": "M",
+    "status": "D",
     "title": "Utrata ochrony",
     "accept": "Przełamanie strefy reaktywuje zagrożonych cywilów.",
     "path": "src/simulation/game.ts",
@@ -532,7 +532,7 @@
   {
     "id": "POP-10",
     "stage": "02",
-    "status": "M",
+    "status": "P",
     "title": "Wynik końcowy",
     "accept": "Chronieni i wywiezieni są raportowani oddzielnie.",
     "path": "src/simulation/game.ts",
@@ -762,7 +762,7 @@
   {
     "id": "ZONE-10",
     "stage": "03",
-    "status": "M",
+    "status": "D",
     "title": "Zarządzanie chronionymi",
     "accept": "Przebywanie w strefie nie oznacza trwałej ewakuacji.",
     "path": "src/defense/zones.ts",

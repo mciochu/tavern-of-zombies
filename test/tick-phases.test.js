@@ -101,11 +101,13 @@ test('both adapters: dead attacker cannot infect, and final rescue wins only aft
     g.onVisual = (e) => events.push(e.kind);
     g.step();
     assert.equal(z.kind, 'dead');
-    assert.equal(c.kind, 'saved');
+    assert.equal(c.kind, 'civil');
+    assert.ok(c.protection);
     assert.equal(g.dead, 1);
-    assert.equal(g.saved, 1);
-    assert.deepEqual(events, ['shot', 'evacuation']);
-    assert.equal(g.counts().civil + g.counts().zombie + g.saved + g.dead, 3);
+    assert.equal(g.saved, 0);
+    assert.equal(g.counts().protected, 1);
+    assert.deepEqual(events, ['shot', 'protection']);
+    assert.equal(g.counts().civil + g.counts().protected + g.counts().zombie + g.saved + g.dead, 3);
   }
 });
 test('both adapters: infection precedes rescue of a person in contact at shelter', () => {
@@ -189,7 +191,7 @@ test('old ruleset 2 snapshot resumes under current ruleset without losing people
     s.rulesetVersion = 2;
     const loaded = GameSession.load(s);
     assert.deepEqual(loaded.counts(), g.counts());
-    assert.equal(loaded.snapshot().rulesetVersion, 4);
+    assert.equal(loaded.snapshot().rulesetVersion, 5);
     for (let i = 0; i < 6; i++) {
       g.step();
       loaded.step();
@@ -233,7 +235,7 @@ test('infection within a closed perimeter blocks all rescue before scoring', () 
   assert.equal(b.kind, 'civil');
   assert.equal(g.saved, 0);
   assert.equal(zoneStatus(g, zone), 'infected');
-  assert.equal(g.counts().civil + g.counts().zombie + g.saved + g.dead, 5);
+  assert.equal(g.counts().civil + g.counts().protected + g.counts().zombie + g.saved + g.dead, 5);
 });
 
 test('killing the last zombie within a closed zone enables rescue in that same tick', () => {
@@ -269,8 +271,10 @@ test('killing the last zombie within a closed zone enables rescue in that same t
   g.step();
   assert.equal(zoneStatus(g, zone), 'secured');
   assert.equal(z.kind, 'dead');
-  assert.equal(c.kind, 'saved');
-  assert.equal(g.saved, 1);
+  assert.equal(c.kind, 'civil');
+  assert.ok(c.protection);
+  assert.equal(g.saved, 0);
+  assert.equal(g.counts().protected, 1);
 });
 test('new infection inside an open zone is visible before the final protection phase', () => {
   const g = new GameSession(real(), { population: 5, seed: 1 });

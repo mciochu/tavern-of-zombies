@@ -68,7 +68,7 @@ export class Minimap {
       for (const u of game.units) {
         if (u.kind !== 'civil' && u.kind !== 'zombie') continue;
         const [x, y] = u.motion?.point ?? unitPosition(game.g, u.i);
-        a.fillStyle = u.kind === 'zombie' ? '#b4e864' : '#e9eadb';
+        a.fillStyle = u.kind === 'zombie' ? '#b4e864' : u.protection ? '#72eee2' : '#e9eadb';
         a.fillRect((x / n) * size, (y / n) * size, 1, 1);
       }
       for (const o of game.objects) {

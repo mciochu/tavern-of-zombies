@@ -110,7 +110,11 @@ function refreshHud() {
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-jump]'))
   button.onclick = () => {
     const kind = button.dataset.jump;
-    const u = game.units.find((u) => u.kind === kind);
+    const u = game.units.find((u) =>
+      kind === 'protected'
+        ? u.kind === 'civil' && !!u.protection
+        : u.kind === kind && (kind !== 'civil' || !u.protection),
+    );
     if (!u) {
       byId('status').textContent = 'Brak aktywnych jednostek tego rodzaju.';
       return;
@@ -686,7 +690,7 @@ element('fortify-finish', 'button').onclick = () => {
   if (game.fortify(draft, selected === 'zone')) {
     byId('status').textContent =
       selected === 'zone'
-        ? 'Strefa utworzona. Wpuść cywilów, następnie zamknij bramę.'
+        ? 'Strefa utworzona. Wpuść cywilów i zamknij bramę, aby uzyskać czasową ochronę.'
         : 'Zbudowano linię barykad.';
     choose('inspect');
     refreshHud();

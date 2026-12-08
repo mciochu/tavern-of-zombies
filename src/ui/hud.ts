@@ -3,8 +3,14 @@ import { pl } from '../i18n/pl.ts';
 import type { Game } from '../simulation/game.ts';
 export function updateHud(game: Game) {
   const c = game.counts();
-  for (const k of ['civil', 'zombie', 'saved', 'dead'] as const)
+  for (const k of ['civil', 'protected', 'zombie', 'saved', 'dead'] as const)
     byId(k).textContent = c[k].toLocaleString('pl-PL');
+  byId('saved').parentElement!.title = game.historicalSaved
+    ? 'W tym ' +
+      game.historicalSaved +
+      ' osób uratowanych wg starych reguł (bez danych o rzeczywistej ewakuacji).'
+    : 'Osoby trwale wyprowadzone z symulacji.';
+  byId('saved').parentElement!.classList.toggle('historical', game.historicalSaved > 0);
   byId('budget').textContent = String(game.budget);
   byId('time').textContent = Math.floor((game.tick * game.scenario.tickMs) / 1000) + ' s';
   byId('phase').textContent = pl.phase[game.phase];
@@ -19,9 +25,9 @@ export function updateHud(game: Game) {
           : game.phase !== 'run';
   }
   byId('result').hidden = game.phase !== 'end';
-  for (const id of ['civil', 'zombie']) {
+  for (const id of ['civil', 'protected', 'zombie']) {
     const b = byId(id).closest('button')!;
-    b.disabled = c[id as 'civil' | 'zombie'] === 0;
+    b.disabled = c[id as 'civil' | 'protected' | 'zombie'] === 0;
     b.title = b.disabled
       ? 'Brak aktywnych jednostek tego rodzaju.'
       : 'Wycentruj kamerę na jednostce.';
@@ -58,7 +64,15 @@ export function updateHud(game: Game) {
   if (game.outcome)
     byId('result').textContent =
       pl.outcome[game.outcome] +
-      ' · ocaleni: ' +
-      Math.round(((c.saved + c.civil) / game.initial) * 100) +
-      '%';
+      ' · żywi: ' +
+      Math.round(((c.saved + c.civil + c.protected) / game.initial) * 100) +
+      '% · chronieni: ' +
+      c.protected +
+      ' · ewakuowani: ' +
+      (c.saved - game.historicalSaved) +
+      (game.historicalSaved ? ' · historycznie uratowani: ' + game.historicalSaved : '') +
+      ' · zakażeni: ' +
+      c.zombie +
+      ' · martwi: ' +
+      c.dead;
 }

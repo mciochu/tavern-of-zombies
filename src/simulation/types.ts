@@ -10,7 +10,16 @@ export interface Motion {
   previous: Point;
   heading: number;
 }
+export type Protection = { kind: 'zone' | 'shelter'; id: number };
+export interface TerminalPerson {
+  id: number;
+  kind: 'dead' | 'saved';
+  tick: number;
+  i: number;
+  point?: Point;
+}
 export interface Unit {
+  protection?: Protection;
   motion?: Motion;
   id: number;
   previous: number;
@@ -56,12 +65,13 @@ export interface Scenario {
 }
 export interface Counts {
   civil: number;
+  protected: number;
   zombie: number;
   saved: number;
   dead: number;
 }
 export type VisualEvent = {
-  kind: 'shot' | 'infection' | 'evacuation' | 'destruction';
+  kind: 'shot' | 'infection' | 'evacuation' | 'protection' | 'destruction';
   from?: Point;
   to: Point;
 };
@@ -75,6 +85,7 @@ export interface State {
   phase: Phase;
   tick: number;
   units: Unit[];
+  readonly terminalPeople?: readonly TerminalPerson[];
   objects: Defense[];
   nextDefenseId: number;
   nextZoneId: number;

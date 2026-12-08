@@ -27,13 +27,15 @@ export const BEHAVIOR = Object.freeze({
   panicSpeedMps: 9,
   threatMetres: 14,
   shelterMetres: 2.4,
+  shelterCapacity: 20,
+  zoneSquareMetresPerPerson: 4,
 });
 export const TYPES: Readonly<Record<DefenseKind, Readonly<DefenseSpec>>> = Object.freeze({
   wall: { cost: 12, hp: 35 },
   gate: { cost: 20, hp: 35 },
   guard: { cost: 85, rangeMetres: 30, damage: 2, cooldownMs: 250 },
   heavy: { cost: 180, rangeMetres: 48, damage: 4, cooldownMs: 375 },
-  safe: { cost: 120, rangeMetres: 30 },
+  safe: { cost: 120 },
 });
 export function scenario(overrides: Partial<Scenario>): Scenario {
   const s = { ...DEFAULT_SCENARIO, ...overrides };

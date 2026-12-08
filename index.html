@@ -94,7 +94,7 @@
           <div>Budżet<b id="budget"></b></div>
           <div>
             <button class="stat-jump" data-jump="civil" title="Pokaż cywila">
-              Cywile<b id="civil"></b>
+              Na zewnątrz<b id="civil"></b>
             </button>
           </div>
           <div>
@@ -102,7 +102,12 @@
               Zombie<b id="zombie"></b>
             </button>
           </div>
-          <div>Uratowani<b id="saved"></b></div>
+          <div>
+            <button class="stat-jump" data-jump="protected" title="Pokaż chronionego cywila">
+              Chronieni<b id="protected"></b>
+            </button>
+          </div>
+          <div>Ewakuowani<b id="saved"></b></div>
           <div>Wyeliminowani<b id="dead"></b></div>
           <div>Czas<b id="time"></b></div>
         </div>
@@ -111,8 +116,8 @@
           <div class="overlay">
             <strong id="maptitle"></strong
             ><small
-              >● cywile &nbsp; <span class="green">● zombie</span> &nbsp;
-              <span class="blue">■ obrona</span></small
+              >● cywile &nbsp; <span class="blue">● chronieni</span> &nbsp;
+              <span class="green">● zombie</span> &nbsp; <span class="blue">■ obrona</span></small
             >
             <small id="map-terrain" hidden></small>
           </div>

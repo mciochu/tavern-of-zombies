@@ -77,12 +77,12 @@ Kod bazowy: `src/simulation/game.ts`. Źródła domeny: G2,DESIGN. Zależności:
 | POP-02 | M    | Populacja według budynków | Większa zabudowa mieszkalna zwiększa udział mieszkańców.                                     |
 | POP-03 | M    | Rozkład poza budynkami    | Osoby na ulicach nie są liczone drugi raz.                                                   |
 | POP-04 | M    | Wychodzenie z budynków    | Każdy spawn ma przechodnią pozycję.                                                          |
-| POP-05 | M    | Stan osoby                | W budynku, na zewnątrz, chroniona, w transporcie, ewakuowana, zakażona, martwa są rozłączne. |
-| POP-06 | M    | Bilans populacji          | Każdy tick zachowuje liczbę osób z uwzględnieniem jawnych dopływów.                          |
-| POP-07 | M    | Pojemność miejsca         | Brak wolnego miejsca kieruje do alternatywy.                                                 |
-| POP-08 | M    | Ewidencja chronionych     | Chroniony cywil pozostaje w stanie sesji.                                                    |
-| POP-09 | M    | Utrata ochrony            | Przełamanie strefy reaktywuje zagrożonych cywilów.                                           |
-| POP-10 | M    | Wynik końcowy             | Chronieni i wywiezieni są raportowani oddzielnie.                                            |
+| POP-05 | P    | Stan osoby                | W budynku, na zewnątrz, chroniona, w transporcie, ewakuowana, zakażona, martwa są rozłączne. |
+| POP-06 | D    | Bilans populacji          | Każdy tick zachowuje liczbę osób z uwzględnieniem jawnych dopływów.                          |
+| POP-07 | P    | Pojemność miejsca         | Brak wolnego miejsca kieruje do alternatywy.                                                 |
+| POP-08 | D    | Ewidencja chronionych     | Chroniony cywil pozostaje w stanie sesji.                                                    |
+| POP-09 | D    | Utrata ochrony            | Przełamanie strefy reaktywuje zagrożonych cywilów.                                           |
+| POP-10 | P    | Wynik końcowy             | Chronieni i wywiezieni są raportowani oddzielnie.                                            |
 
 ## CIV · etap 03
 
@@ -119,7 +119,7 @@ Kod bazowy: `src/defense/zones.ts`. Źródła domeny: P1,P2,G2,DESIGN. Zależno�
 | ZONE-07 | M    | Budynek jako fragment obwodu | Nie ma szczeliny między ścianą i barykadą.                            |
 | ZONE-08 | M    | Zagnieżdżenie                | Przełamana zewnętrzna strefa nie dezaktywuje wewnętrznej.             |
 | ZONE-09 | D    | Wykrywanie zagrożenia        | Stan jest aktualny po zmianie pozycji lub infekcji w tym samym ticku. |
-| ZONE-10 | M    | Zarządzanie chronionymi      | Przebywanie w strefie nie oznacza trwałej ewakuacji.                  |
+| ZONE-10 | D    | Zarządzanie chronionymi      | Przebywanie w strefie nie oznacza trwałej ewakuacji.                  |
 | ZONE-11 | D    | Edycja obwodu                | Zmiana granic aktualizuje koszt, bramy i przynależność.               |
 | ZONE-12 | M    | Naprawy                      | Uszkodzony segment można przywrócić według reguł fazy.                |
 | ZONE-13 | M    | Pojemność strefy             | Przepełnienie ma jawny skutek.                                        |

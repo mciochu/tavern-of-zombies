@@ -3,6 +3,7 @@ const colors = {
   shot: '#ffe9a4',
   infection: '#b5eb6d',
   evacuation: '#72eee2',
+  protection: '#72eee2',
   destruction: '#f0ab67',
 } as const;
 interface Particle {

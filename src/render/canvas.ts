@@ -1,7 +1,7 @@
 import { defaults } from './styles/settings.ts';
 import { DensityOverlay } from './overlays/density.ts';
 import { metresPerCell } from '../simulation/geometry.ts';
-import { TYPES } from '../scenario/config.ts';
+import { TYPES, BEHAVIOR } from '../scenario/config.ts';
 import { Chunks } from '../world/chunks.ts';
 import type { Chunk } from '../world/chunks.ts';
 import type { State, Unit } from '../simulation/types.ts';
@@ -353,7 +353,12 @@ export class CanvasRenderer implements Renderer {
         kind,
         valid,
       } = this.preview;
-      const nominal = TYPES[kind].rangeMetres;
+      const nominal =
+        kind === 'safe'
+          ? game.ground
+            ? BEHAVIOR.shelterMetres
+            : metres / 2
+          : TYPES[kind].rangeMetres;
       const color = valid ? '#71e7d8' : '#fa7878';
       if (nominal) rangeCircle(ctx, x, y, nominal / metres, color, t.s);
       ctx.globalAlpha = 0.6;

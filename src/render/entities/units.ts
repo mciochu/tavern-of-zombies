@@ -19,7 +19,8 @@ export function paintUnit(
   const px = Math.max(1.45, Math.min(8, (scale * 0.65) / metres)),
     r = px / scale / 2;
   const zombieColor = contrast ? '#ff8b38' : u.id % 3 === 0 ? '#a1ce49' : '#b4e864';
-  ctx.fillStyle = u.kind === 'zombie' ? zombieColor : u.panic ? '#ffdab0' : '#f1efe3';
+  ctx.fillStyle =
+    u.kind === 'zombie' ? zombieColor : u.protection ? '#72eee2' : u.panic ? '#ffdab0' : '#f1efe3';
   if (px < 4 || !quality) {
     ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
     return;
@@ -33,7 +34,7 @@ export function paintUnit(
     ctx.ellipse(0, r * 0.3, r * 1.35, r * 0.85, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.fillStyle = u.kind === 'zombie' ? zombieColor : '#f1efe3';
+  ctx.fillStyle = u.kind === 'zombie' ? zombieColor : u.protection ? '#72eee2' : '#f1efe3';
   ctx.beginPath();
   ctx.ellipse(0, 0, r * 1.1, r * 0.65, 0, 0, Math.PI * 2);
   ctx.fill();

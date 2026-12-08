@@ -1,9 +1,10 @@
 import { BEHAVIOR } from '../scenario/config.ts';
-import type { Motion, Unit } from '../simulation/types.ts';
+import type { Motion, Unit, TerminalPerson } from '../simulation/types.ts';
 
 export class UnitRegistry {
   private nextId = 1;
   private active: Unit[] = [];
+  readonly terminal: TerminalPerson[] = [];
   get all() {
     return this.active;
   }
@@ -18,10 +19,18 @@ export class UnitRegistry {
       panic: 0,
     });
   }
-  sweep() {
+  sweep(tick: number) {
     let count = 0;
     for (const unit of this.active) {
       if (unit.kind === 'civil' || unit.kind === 'zombie') this.active[count++] = unit;
+      else
+        this.terminal.push({
+          id: unit.id,
+          kind: unit.kind,
+          tick,
+          i: unit.i,
+          ...(unit.motion ? { point: [...unit.motion.point] } : {}),
+        });
     }
     this.active.length = count;
   }

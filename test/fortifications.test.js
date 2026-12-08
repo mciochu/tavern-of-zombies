@@ -80,7 +80,7 @@ test('strefa odrzuca samoprzecięcia, brak środków i nie zmienia stanu', () =>
   );
   assert.equal(g.checksum(), before);
 });
-test('strefa ewakuuje tylko po zamknięciu i bez zombie w środku', () => {
+test('strefa chroni tylko po zamknięciu i bez zombie w środku', () => {
   const g = new GameSession(real(), { population: 5, seed: 1 });
   assert.ok(g.fortify(polygon, true));
   const z = g.zones[0],
@@ -106,7 +106,8 @@ test('strefa ewakuuje tylko po zamknięciu i bez zombie w środku', () => {
   move(zombie, [80, 80]);
   assert.equal(zoneStatus(g, z), 'secured');
   g.step();
-  assert.equal(g.saved, 1);
+  assert.equal(g.saved, 0);
+  assert.equal(g.counts().protected, 1);
 });
 test('linia barykad blokuje przejście, a zbyt długi odcinek nie pobiera budżetu', () => {
   const g = new GameSession(real(), { population: 5, seed: 1 });
@@ -154,5 +155,6 @@ test('cywil przechodzi otwartą bramą i czeka na zamknięcie', () => {
   assert.equal(g.saved, 0);
   assert.ok(g.toggleGateAt(gate.point));
   g.step();
-  assert.equal(g.saved, 1);
+  assert.equal(g.saved, 0);
+  assert.equal(g.counts().protected, 1);
 });

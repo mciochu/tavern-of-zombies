@@ -62,13 +62,15 @@ export function systems(
   for (const unit of state.units) {
     unit.previous = unit.i;
     if (unit.motion) unit.motion.previous = unit.motion.point;
-    const intent = move
-      ? move(unit)
-      : unit.kind === 'zombie'
-        ? planZombie(state, unit, navigation!.civilians)
-        : unit.kind === 'civil'
-          ? planCivilian(state, unit, buckets, navigation!.shelters, shelters)
-          : undefined;
+    const intent = protection.eligible(unit)
+      ? undefined
+      : move
+        ? move(unit)
+        : unit.kind === 'zombie'
+          ? planZombie(state, unit, navigation!.civilians)
+          : unit.kind === 'civil'
+            ? planCivilian(state, unit, buckets, navigation!.shelters, shelters)
+            : undefined;
     if (intent) intents.push(intent);
   }
   measure?.('decisions');
@@ -85,7 +87,7 @@ export function systems(
   // become a source on the next tick, regardless of their array position.
   for (const u of attackers) infectContacts(state, u, buckets);
   measure?.('infection');
-  resolveProtection(state, buckets);
+  resolveProtection(state);
   measure?.('protection');
   return { navigation, queries: buckets.queries };
 }

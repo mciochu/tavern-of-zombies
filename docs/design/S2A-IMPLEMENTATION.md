@@ -1,0 +1,21 @@
+# S2A — trwała populacja i ochrona (0.6.0)
+
+Baza: 6b197d1099227e98345fb0db70eeb53f2f25a8e5. Pierwszy pionowy wycinek S2. D: POP-06/08/09, ZONE-10. P: POP-05/07/10, ponieważ brak wnętrz budynków, transportu i pełnego raportu. Nie zamykać S2 ani BLD-xx.
+
+## Model
+
+- Cywil chroniony pozostaje aktywną osobą z kind=civil, stabilnym ID, HP i pozycją. Opcjonalne protection wskazuje dokładnie jedną strefę lub schron. Nie jest to stan saved. Zakażenie czy trwała ewakuacja usuwa przydział ochrony. Chronieni pozostają w indeksie przestrzennym, są celami kontaktów i nawigacji zombie; nie ma fikcyjnej odporności.
+- Bilans: cywile bez przydziału + chronieni + zakażeni + trwale ewakuowani/historycznie uratowani + martwi = populacja scenariusza. UI rozdziela te liczniki. Chronieni nie poruszają się, jeśli przydział jest nadal możliwy na początku kroku. Po walce, zniszczeniach i kontaktach przeliczamy wszystkie przydziały na podstawie aktualnej geometrii. Utrata ochrony nie przemieszcza osoby; ruch może być wznowiony w następnym kroku. Otwarcie bramy w trakcie epidemii przelicza ochronę także między krokami. Zachowany pipeline S1D.
+- Zamknięta, pełna i niezakażona strefa zapewnia ochronę. Pojemność to konfigurowalna estymacja brutto 4 m²/os. (minimum 1), nie rzeczywista liczba mieszkańców ani powierzchnia użytkowa po odjęciu budynków. Schron: 20 osób, dotychczasowe 2,4 m na mapie wektorowej lub komórka na demo. Schron wewnątrz niezabezpieczonego obwodu nie jest dostępny. Schron poza strefą daje przydział, lecz sam nie blokuje zakażeń. Brak podwójnego zaliczenia: aktualne legalne przydziały mają pierwszeństwo, potem stabilna kolejność osób i miejsc. Pełne schrony nie są celami nowych przydziałów; raster może używać pola tras do kolejnego odświeżenia. Otwarte strefy nadal przyciągają osoby przed zamknięciem; nie ma jeszcze rezerwacji miejsca przy wejściu ani pełnego przekierowania tłumu do alternatyw.
+- Ewakuacja to osobna terminalna operacja domenowa. Żaden schron ani strefa nie wywołuje już evacuate. Funkcja istnieje do integracji przyszłego transportu, obecnie brak komendy wywozu w UI. Śmierć zakażonego i trwała ewakuacja zapisują kompaktowy rekord ID, stanu, kroku i ostatniej pozycji w ewidencji; terminalne osoby nie uczestniczą w kolejnych krokach, a inspektor zachowuje ich opis.
+- Snapshot v1 rulesetVersion=5 ma terminalPeople i legacyTerminal. Waliduje unikalność ID, liczniki, kolejność czasu, pozycje i istniejące referencje przydziału. GameSession sprawdza realną możliwość zapisanej ochrony (w tym pojemność). Stare zapisy bez ewidencji mają wyłącznie anonimowe sumy wcześniejszych saved/dead. Nie odtwarzamy zmyślonych tożsamości i nie wskrzeszamy osób. Historyczne saved nie dowodzi rzeczywistej ewakuacji; licznik oznaczony gwiazdką i raport rozróżnia tę wartość. Kontynuacja używa nowych zasad, starsze replay nie są gwarantowane bitowo.
+- Brak cywilów bez ochrony nie jest porażką, jeśli są chronieni lub wcześniej uratowani. Nie powoduje też automatycznego zwycięstwa. Pozostałe warunki contained/timeout pozostają dotychczasowe; pełna polityka wyników PROG później.
+- HUD: na zewnątrz, chronieni, zombie, ewakuowani, wyeliminowani, budżet, czas. Chronieni mają kolor turkusowy i własny skok kamery; inspektor pokazuje przypisanie, zajętość/pojemność strefy i schronu. Podgląd schronu ma rzeczywisty promień zamiast nominalnych 30 m. Raport rozdziela stany populacji.
+
+## Dowody
+
+test/population-s2a.test.js: 10 prób (odwracalna ochrona i stabilne ID, brak fałszywego zakończenia, przepełnienie schronu, zakażenie chronionego, terminalne rekordy, migracja sum historycznych, zapis i deterministyczna kontynuacja, replay, limit strefy, utrata ochrony w tym samym kroku). Zaktualizowano dotychczasowe testy, które wymagały błędnego trwałego saved dla strefy/schronu, nadal testują kolejność zdarzeń i bilans. AUD-T034/035/036/040/041/143 pokryte w fixture. AUD-T042 pozostaje otwarte: istnieje rozdzielenie liczników, ale jeszcze brak faktycznego systemu wywozu i pełnego raportu.
+
+## Następny etap S2B
+
+Operacyjny rejestr budynków niezależny od danych mapy, stabilne identyfikatory, estymacja pojemności użytkowej, dostępne wejścia i zasiedlenie początkowe. Następnie wejście/wyjście, ukrywanie i funkcje budynków. Nie deklarować ich na podstawie samego OSM.

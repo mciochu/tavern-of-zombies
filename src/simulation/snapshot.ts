@@ -9,7 +9,7 @@ import { scenario, TYPES } from '../scenario/config.ts';
 import { Terrain } from '../world/types.ts';
 import type { World } from '../world/types.ts';
 import type { CommandEntry } from './commands.ts';
-import type { State, Defense } from './types.ts';
+import type { State, Defense, TerminalPerson } from './types.ts';
 
 export interface Snapshot
   extends Pick<
@@ -26,7 +26,9 @@ export interface Snapshot
     | 'terrainRevision'
   > {
   version: 1;
-  rulesetVersion?: 2 | 3 | 4;
+  rulesetVersion?: 2 | 3 | 4 | 5;
+  terminalPeople?: TerminalPerson[];
+  legacyTerminal?: { saved: number; dead: number };
   objects: (Omit<Defense, 'id'> & { id?: number })[];
   nextDefenseId?: number;
   nextZoneId?: number;
@@ -54,7 +56,8 @@ export function decodeSnapshot(
     s.rulesetVersion === undefined ||
       s.rulesetVersion === 2 ||
       s.rulesetVersion === 3 ||
-      s.rulesetVersion === 4,
+      s.rulesetVersion === 4 ||
+      s.rulesetVersion === 5,
   );
   const config = scenario(s.scenario);
   const w = s.world;
@@ -105,6 +108,7 @@ export function decodeSnapshot(
   assert(integer(s.budget) && integer(s.saved) && integer(s.dead) && integer(s.terrainRevision));
   assert((s.phase !== 'plan' || s.tick === 0) && integer(s.nextId, 1));
   assert(Array.isArray(s.units) && s.units.length + s.saved + s.dead === config.population);
+  const peopleIds = new Set<number>();
   let previousId = 0;
   for (const u of s.units) {
     assert(u && integer(u.id, previousId + 1, s.nextId - 1) && cell(u.i) && cell(u.previous));
@@ -133,7 +137,50 @@ export function decodeSnapshot(
           u.travelMetres >= 0 &&
           u.travelMetres < DEMO_CELL_METRES),
     );
+    if (u.protection !== undefined)
+      assert(
+        u.kind === 'civil' &&
+          s.phase !== 'plan' &&
+          u.protection &&
+          ['zone', 'shelter'].includes(u.protection.kind) &&
+          integer(u.protection.id, 1),
+      );
+    peopleIds.add(u.id);
     previousId = u.id;
+  }
+  if (s.rulesetVersion === 5)
+    assert(s.terminalPeople !== undefined && s.legacyTerminal !== undefined);
+  if (s.terminalPeople !== undefined || s.legacyTerminal !== undefined) {
+    assert(
+      Array.isArray(s.terminalPeople) &&
+        s.legacyTerminal &&
+        integer(s.legacyTerminal.saved) &&
+        integer(s.legacyTerminal.dead),
+    );
+    let saved = s.legacyTerminal.saved,
+      dead = s.legacyTerminal.dead,
+      lastTick = 0;
+    for (const person of s.terminalPeople) {
+      assert(
+        person &&
+          integer(person.id, 1, s.nextId - 1) &&
+          !peopleIds.has(person.id) &&
+          integer(person.tick, lastTick, s.tick) &&
+          cell(person.i) &&
+          (person.kind === 'saved' || person.kind === 'dead'),
+      );
+      assert(
+        person.point === undefined ||
+          (w.geography &&
+            onMap(person.point) &&
+            Math.floor(person.point[1]) * w.n + Math.floor(person.point[0]) === person.i),
+      );
+      peopleIds.add(person.id);
+      lastTick = person.tick;
+      if (person.kind === 'saved') saved++;
+      else dead++;
+    }
+    assert(saved === s.saved && dead === s.dead);
   }
   if (s.zones !== undefined) {
     assert(w.geography && Array.isArray(s.zones) && s.zones.length <= 8);
@@ -205,6 +252,15 @@ export function decodeSnapshot(
     assert(!positions.has(key));
     positions.add(key);
   }
+  for (const u of s.units)
+    if (u.protection) {
+      const p = u.protection;
+      assert(
+        p.kind === 'zone'
+          ? s.zones?.some((z) => z.id === p.id)
+          : s.objects.some((o) => o.id === p.id && o.kind === 'safe'),
+      );
+    }
   for (const z of s.zones ?? []) {
     const count = zoneMembers.get(z.id) ?? 0;
     assert(count <= z.segments && (zoneGates.get(z.id) ?? 0) <= 1);

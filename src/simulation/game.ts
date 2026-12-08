@@ -26,6 +26,7 @@ import { UnitRegistry } from '../entities/registry.ts';
 import { Events, isCommand, LOCAL_PLAYER } from './commands.ts';
 import type { Command, CommandEntry, CommandResult, CommandError } from './commands.ts';
 import { SurfaceMovement } from './surface-movement.ts';
+import { resolveProtection, protectionView } from './protection.ts';
 import { systems } from './systems.ts';
 import type { Metric, NavigationState } from './systems.ts';
 import { checksum, decodeSnapshot } from './snapshot.ts';
@@ -62,6 +63,13 @@ export class GameSession implements State {
   nextZoneId = 1;
   zones?: State['zones'];
   saved = 0;
+  private legacyTerminal = { saved: 0, dead: 0 };
+  get historicalSaved() {
+    return this.legacyTerminal.saved;
+  }
+  get terminalPeople() {
+    return this.registry.terminal;
+  }
   dead = 0;
   outcome?: Outcome;
   terrainRevision = 0;
@@ -83,6 +91,11 @@ export class GameSession implements State {
     this.budget = this.scenario.budget;
     if (restored) {
       this.registry.restore(restored.units, restored.nextId);
+      for (const person of restored.terminalPeople ?? []) this.registry.terminal.push(person);
+      this.legacyTerminal = restored.legacyTerminal ?? {
+        saved: restored.saved,
+        dead: restored.dead,
+      };
       this.random.restore(restored.rng);
       for (const entry of restored.history) this.history.push(entry);
       this.objects = restored.objects;
@@ -110,6 +123,16 @@ export class GameSession implements State {
       this.dead = restored.dead;
       this.outcome = restored.outcome;
       this.terrainRevision = restored.terrainRevision;
+      if (this.units.some((u) => u.protection)) {
+        const view = protectionView(this);
+        for (const u of this.units)
+          if (u.protection) {
+            const expected = view.allocations.get(u.id);
+            if (!expected || expected.kind !== u.protection.kind || expected.id !== u.protection.id)
+              throw Error('Nieprawidłowy zapis rozgrywki: przydział ochrony');
+          }
+      }
+
       if (restored.navigation && !this.ground)
         this.navigation = {
           civilians: Int32Array.from(restored.navigation.civilians),
@@ -436,6 +459,11 @@ export class GameSession implements State {
           break;
         }
       }
+      if (
+        this.phase === 'run' &&
+        (command.type === 'toggleGate' || command.type === 'toggleGateId')
+      )
+        resolveProtection(this);
       if (before) this.planHistory.record(before);
       const entry = { tick: this.tick, sequence: this.history.length, command };
       this.history.push(entry);
@@ -467,12 +495,15 @@ export class GameSession implements State {
   }
   counts(): Counts {
     let civil = 0;
-    let zombie = 0;
+    let zombie = 0,
+      protectedCount = 0;
     for (const u of this.units) {
-      if (u.kind === 'civil') civil++;
-      else if (u.kind === 'zombie') zombie++;
+      if (u.kind === 'civil') {
+        if (u.protection) protectedCount++;
+        else civil++;
+      } else if (u.kind === 'zombie') zombie++;
     }
-    return { civil, zombie, saved: this.saved, dead: this.dead };
+    return { civil, protected: protectedCount, zombie, saved: this.saved, dead: this.dead };
   }
   step() {
     if (this.closed || this.running || this.phase !== 'run') return;
@@ -482,16 +513,16 @@ export class GameSession implements State {
       const { navigation, queries } = systems(this, this.navigation, this.onMetric, this.movement);
       this.navigation = navigation;
       this.spatialQueries = queries;
-      this.registry.sweep();
+      this.registry.sweep(this.tick);
       const c = this.counts();
       if (
         c.zombie === 0 ||
-        (c.civil === 0 && this.saved === 0) ||
+        c.civil + c.protected + c.saved === 0 ||
         this.tick >= this.scenario.maxTicks
       ) {
         this.phase = 'end';
         this.outcome =
-          c.zombie === 0 ? 'contained' : c.civil === 0 && this.saved === 0 ? 'lost' : 'timeout';
+          c.zombie === 0 ? 'contained' : c.civil + c.protected + c.saved === 0 ? 'lost' : 'timeout';
         this.events.publish({ type: 'finished', tick: this.tick, outcome: this.outcome });
       }
     } finally {
@@ -514,7 +545,9 @@ export class GameSession implements State {
     const planHistory = this.phase === 'plan' ? this.planHistory.snapshot() : undefined;
     return {
       version: 1,
-      rulesetVersion: 4,
+      rulesetVersion: 5,
+      terminalPeople: structuredClone(this.registry.terminal),
+      legacyTerminal: { ...this.legacyTerminal },
       world: { ...structuredClone(world), cells: Array.from(cells) },
       scenario: { ...this.scenario },
       budget: this.budget,

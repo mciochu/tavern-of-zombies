@@ -12,6 +12,7 @@ import {
 } from './geometry.ts';
 import { emitVisual } from './visual-events.ts';
 export function infect(u: Unit) {
+  delete u.protection;
   u.kind = 'zombie';
   u.hp = BEHAVIOR.zombie.health;
   u.panic = 0;
@@ -40,6 +41,7 @@ export function panic(s: State, u: Unit, danger: boolean) {
 }
 export function evacuate(s: State, u: Unit, buckets: SpatialIndex) {
   if (u.kind !== 'civil') return false;
+  delete u.protection;
   u.kind = 'saved';
   buckets.changedKind(u, 'civil');
   s.saved++;
@@ -50,6 +52,7 @@ export function damageZombie(s: State, u: Unit, buckets: SpatialIndex, damage: n
   if (u.kind !== 'zombie' || u.hp <= 0) return false;
   u.hp -= damage;
   if (u.hp <= 0) {
+    delete u.protection;
     u.kind = 'dead';
     buckets.changedKind(u, 'zombie');
     s.dead++;
