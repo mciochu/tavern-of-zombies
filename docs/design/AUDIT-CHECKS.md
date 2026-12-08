@@ -6,16 +6,16 @@ Każda pozycja jest projektowanym testem, nie zaliczonym testem ani osobnym stat
 
 Powiązanie: CORE-05/07/08/10.
 
-- [ ] AUD-T001 — Usunięcie wszystkich segmentów w planie zwalnia obszar strefy; ponowna budowa działa.
-- [ ] AUD-T002 — Zduplikowana barykada w snapshot jest odrzucana; legalne sąsiadujące segmenty pozostają poprawne.
-- [ ] AUD-T003 — Odrzucona komenda nie zużywa seeda, ID, środków ani czasu.
+- [x] AUD-T001 — Usunięcie wszystkich segmentów w planie zwalnia obszar strefy; ponowna budowa działa.
+- [x] AUD-T002 — Zduplikowana barykada w snapshot jest odrzucana; legalne sąsiadujące segmenty pozostają poprawne.
+- [x] AUD-T003 — Odrzucona komenda nie zużywa seeda, ID, środków ani czasu.
 - [ ] AUD-T004 — Przesunięcie konstrukcji zachowuje ID i właściciela.
 - [ ] AUD-T005 — Zapis po zniszczeniu i jego odczyt zachowują status obwodu.
 - [ ] AUD-T006 — Replay po N krokach jest identyczny z sesją bez renderowania.
 - [ ] AUD-T007 — Zmiana FPS nie wpływa na checksum dla ustalonej liczby ticków.
 - [ ] AUD-T008 — Przejście z planu do epidemii blokuje bezpłatną edycję.
-- [ ] AUD-T009 — Komenda po zakończeniu jest odrzucona bez efektu.
-- [ ] AUD-T010 — Zapis z uszkodzoną referencją do obiektu jest odrzucany.
+- [x] AUD-T009 — Komenda po zakończeniu jest odrzucona bez efektu.
+- [x] AUD-T010 — Zapis z uszkodzoną referencją do obiektu jest odrzucany.
 - [ ] AUD-T011 — Historyczny zapis 0.5 zachowuje wszystkie liczniki i nie tworzy losowych ocalonych.
 - [ ] AUD-T012 — Fixture demo i wektor mają te same reguły ochrony i kosztów.
 

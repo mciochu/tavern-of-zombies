@@ -17,7 +17,7 @@ Kod bazowy: `src/simulation/game.ts`. Źródła domeny: DESIGN. Zależności: br
 | CORE-07 | P    | Walidacja snapshotów                  | Uszkodzona referencja encji lub strefy jest odrzucana.                     |
 | CORE-08 | M    | Migracje wersjonowane                 | Fixture 0.1–0.5 przechodzi udokumentowaną migrację.                        |
 | CORE-09 | M    | Dziennik zdarzeń domenowych           | Każde zakażenie, uratowanie i śmierć ma unikalne zdarzenie.                |
-| CORE-10 | M    | Stabilne ID konstrukcji               | Przesunięcie obiektu nie zmienia jego ID.                                  |
+| CORE-10 | P    | Stabilne ID konstrukcji               | Przesunięcie obiektu nie zmienia jego ID.                                  |
 | CORE-11 | M    | Jednolity rejestr konfiguracji        | Każda definicja ma ID, jednostki i walidację.                              |
 | CORE-12 | M    | Diagnostyka invariantów               | Test wykrywa zniknięcie osoby oraz ujemny budżet.                          |
 
@@ -120,7 +120,7 @@ Kod bazowy: `src/defense/zones.ts`. Źródła domeny: P1,P2,G2,DESIGN. Zależno�
 | ZONE-08 | M    | Zagnieżdżenie                | Przełamana zewnętrzna strefa nie dezaktywuje wewnętrznej.             |
 | ZONE-09 | P    | Wykrywanie zagrożenia        | Stan jest aktualny po zmianie pozycji lub infekcji w tym samym ticku. |
 | ZONE-10 | M    | Zarządzanie chronionymi      | Przebywanie w strefie nie oznacza trwałej ewakuacji.                  |
-| ZONE-11 | M    | Edycja obwodu                | Zmiana granic aktualizuje koszt, bramy i przynależność.               |
+| ZONE-11 | P    | Edycja obwodu                | Zmiana granic aktualizuje koszt, bramy i przynależność.               |
 | ZONE-12 | M    | Naprawy                      | Uszkodzony segment można przywrócić według reguł fazy.                |
 | ZONE-13 | M    | Pojemność strefy             | Przepełnienie ma jawny skutek.                                        |
 | ZONE-14 | M    | Podgląd pokrycia             | Budynki objęte obrysem są wyróżnione przed zatwierdzeniem.            |

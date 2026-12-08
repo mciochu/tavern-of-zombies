@@ -92,7 +92,7 @@
   {
     "id": "CORE-10",
     "stage": "01",
-    "status": "M",
+    "status": "P",
     "title": "Stabilne ID konstrukcji",
     "accept": "Przesunięcie obiektu nie zmienia jego ID.",
     "path": "src/simulation/game.ts",
@@ -772,7 +772,7 @@
   {
     "id": "ZONE-11",
     "stage": "03",
-    "status": "M",
+    "status": "P",
     "title": "Edycja obwodu",
     "accept": "Zmiana granic aktualizuje koszt, bramy i przynależność.",
     "path": "src/defense/zones.ts",

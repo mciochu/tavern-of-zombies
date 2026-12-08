@@ -25,7 +25,9 @@ export interface SafeZone {
   target: Point;
   segments: number;
 }
+export type DefenseId = number;
 export interface Defense {
+  id: DefenseId;
   open?: boolean;
   zoneId?: number;
   point?: Point;
@@ -72,6 +74,8 @@ export interface State {
   tick: number;
   units: Unit[];
   objects: Defense[];
+  nextDefenseId: number;
+  nextZoneId: number;
   zones?: SafeZone[];
   saved: number;
   dead: number;

@@ -7,10 +7,27 @@ type CommandPayload =
   | { type: 'remove'; i: number; point?: Point }
   | { type: 'toggleGate'; i: number; point?: Point }
   | { type: 'fortify'; points: Point[]; zone: boolean }
+  | { type: 'removeDefense' | 'toggleGateId' | 'removeZone'; id: number }
   | { type: 'start' };
 
 export const LOCAL_PLAYER = 1;
 export type Command = CommandPayload & { player: number };
+export type CommandError =
+  | 'invalidCommand'
+  | 'forbidden'
+  | 'busy'
+  | 'wrongPhase'
+  | 'outsideMap'
+  | 'insufficientFunds'
+  | 'blockedTerrain'
+  | 'occupied'
+  | 'unitInWay'
+  | 'missingObject'
+  | 'wrongKind'
+  | 'rejected';
+export type CommandResult =
+  | { ok: true; actualCost: number; affectedIds: number[] }
+  | { ok: false; reason: CommandError; actualCost: 0; detail?: string };
 export type CommandEntry = { tick: number; sequence: number; command: Command };
 export type GameEvent =
   | { type: 'command'; entry: CommandEntry }
@@ -21,6 +38,12 @@ export function isCommand(input: unknown): input is Command {
   const properties = input as Record<string, unknown>;
   if (!Number.isSafeInteger(properties.player) || Number(properties.player) < 1) return false;
   if (properties.type === 'start') return true;
+  if (
+    properties.type === 'removeDefense' ||
+    properties.type === 'toggleGateId' ||
+    properties.type === 'removeZone'
+  )
+    return Number.isSafeInteger(properties.id) && Number(properties.id) > 0;
   if (properties.type === 'fortify')
     return (
       typeof properties.zone === 'boolean' &&

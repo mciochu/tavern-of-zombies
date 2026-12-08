@@ -77,7 +77,7 @@ export function unitPosition(world: World, i: number): Point {
 export function positionCell(world: World, [x, y]: Point) {
   return Math.floor(y) * world.n + Math.floor(x);
 }
-export function defensePosition(world: World, object: Defense): Point {
+export function defensePosition(world: World, object: Pick<Defense, 'i' | 'point'>): Point {
   return object.point ?? unitPosition(world, object.i);
 }
 

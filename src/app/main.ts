@@ -4,10 +4,10 @@ import { Minimap } from '../render/overlays/minimap.ts';
 import { bindMainMenu } from '../ui/main-menu.ts';
 import { bindOperations, bindVisualSettings, visualSettings } from '../ui/operations.ts';
 import { toolIcon } from '../ui/icons.ts';
-import { canPlaceSurface, gateAt } from '../defense/construction.ts';
-import { pass } from '../world/grid.ts';
+import { placementError, gateAt, findAt } from '../defense/construction.ts';
 import { positionCell } from '../world/surface.ts';
 import { GameSession } from '../simulation/game.ts';
+import type { CommandResult, CommandError } from '../simulation/commands.ts';
 import type { DefenseKind } from '../simulation/types.ts';
 import { cellMetres } from '../world/coordinates.ts';
 import { buildingLabel, listBuildings, showBuilding } from '../ui/building-panel.ts';
@@ -226,17 +226,36 @@ element('difficulty', 'select').onchange = reset;
 element('plus', 'button').onclick = () => renderer.camera.scale(1.25);
 element('minus', 'button').onclick = () => renderer.camera.scale(0.8);
 element('fit', 'button').onclick = () => renderer.camera.fit();
+const commandErrors: Record<CommandError, string> = {
+  invalidCommand: 'Nieprawidłowe polecenie.',
+  forbidden: 'Brak uprawnień.',
+  busy: 'Sesja nie przyjmuje teraz poleceń.',
+  wrongPhase: 'Narzędzie niedostępne w tej fazie.',
+  outsideMap: 'Poza obszarem operacji.',
+  insufficientFunds: 'Brak środków.',
+  blockedTerrain: 'Teren nie pozwala na budowę.',
+  occupied: 'Miejsce zajęte przez konstrukcję.',
+  unitInWay: 'Jednostka znajduje się w przejściu lub miejscu budowy.',
+  missingObject: 'Nie znaleziono obiektu.',
+  wrongKind: 'Niewłaściwy rodzaj obiektu.',
+  rejected: 'Polecenie odrzucone.',
+};
+function commandMessage(result: CommandResult, success: string) {
+  return result.ok ? success : (result.detail ?? commandErrors[result.reason]);
+}
 bindCanvas(
   renderer,
   () => game.g,
   (point) => {
     if (selected === 'gateControl') {
       const gate = gateAt(game, point);
-      byId('status').textContent = game.toggleGateAt(point)
-        ? gate?.kind === 'gate' && gate.open === false
-          ? 'Brama zamknięta.'
-          : 'Brama otwarta.'
-        : 'Wybierz bramę; nie można jej zamknąć, gdy ktoś stoi w przejściu.';
+      const result = gate
+        ? game.execute({ type: 'toggleGateId', id: gate.id, player: 1 })
+        : { ok: false as const, reason: 'missingObject' as const, actualCost: 0 as const };
+      byId('status').textContent = commandMessage(
+        result,
+        gate?.open === false ? 'Brama zamknięta.' : 'Brama otwarta.',
+      );
       updateHud(game);
       return;
     }
@@ -251,8 +270,29 @@ bindCanvas(
     renderer.selectedBuilding = building;
     showBuilding(building);
     if (selected === 'inspect' || (building && selected !== 'erase')) return;
-    const ok = selected === 'erase' ? game.removeAt(point) : game.placeAt(selected, point);
-    byId('status').textContent = ok ? pl.placed : pl.invalidPlacement;
+    const i = positionCell(game.g, point);
+    const object =
+      selected === 'erase'
+        ? game.ground
+          ? findAt(game, point)
+          : game.objects.find((o) => o.i === i)
+        : undefined;
+    const result =
+      selected === 'erase'
+        ? object
+          ? game.execute({ type: 'removeDefense', id: object.id, player: 1 })
+          : { ok: false as const, reason: 'missingObject' as const, actualCost: 0 as const }
+        : game.execute({
+            type: 'place',
+            kind: selected,
+            i,
+            ...(game.ground ? { point } : {}),
+            player: 1,
+          });
+    byId('status').textContent = commandMessage(
+      result,
+      selected === 'erase' ? 'Usunięto konstrukcję.' : pl.placed,
+    );
     updateHud(game);
   },
   (point) => {
@@ -268,11 +308,12 @@ bindCanvas(
       selected !== 'gateControl' &&
       game.phase === 'plan'
     ) {
-      const valid = game.ground
-        ? canPlaceSurface(game, selected, point)
-        : pass(game.g, positionCell(game.g, point)) &&
-          game.budget >= TYPES[selected].cost &&
-          !game.objects.some((o) => o.i === positionCell(game.g, point));
+      const valid = !placementError(
+        game,
+        selected,
+        positionCell(game.g, point),
+        game.ground ? point : undefined,
+      );
       renderer.preview = { point, kind: selected, valid };
     }
     const building = point && game.ground?.buildingAt(point);

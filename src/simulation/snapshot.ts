@@ -7,7 +7,7 @@ import { scenario, TYPES } from '../scenario/config.ts';
 import { Terrain } from '../world/types.ts';
 import type { World } from '../world/types.ts';
 import type { CommandEntry } from './commands.ts';
-import type { State } from './types.ts';
+import type { State, Defense } from './types.ts';
 
 export interface Snapshot
   extends Pick<
@@ -17,7 +17,6 @@ export interface Snapshot
     | 'phase'
     | 'tick'
     | 'units'
-    | 'objects'
     | 'zones'
     | 'saved'
     | 'dead'
@@ -25,6 +24,9 @@ export interface Snapshot
     | 'terrainRevision'
   > {
   version: 1;
+  objects: (Omit<Defense, 'id'> & { id?: number })[];
+  nextDefenseId?: number;
+  nextZoneId?: number;
   world: Omit<World, 'cells'> & { cells: number[] };
   rng: number;
   nextId: number;
@@ -38,7 +40,9 @@ function integer(value: unknown, min = 0, max = Number.MAX_SAFE_INTEGER): value 
 function assert(ok: unknown): asserts ok {
   if (!ok) throw new Error('Nieprawidłowy zapis rozgrywki');
 }
-export function decodeSnapshot(input: unknown): Snapshot {
+export function decodeSnapshot(
+  input: unknown,
+): Snapshot & { objects: Defense[]; nextDefenseId: number; nextZoneId: number } {
   assert(input && typeof input === 'object');
   const s = input as Snapshot;
   assert(s.version === 1 && s.world && s.scenario && typeof s.scenario === 'object');
@@ -135,9 +139,25 @@ export function decodeSnapshot(input: unknown): Snapshot {
   }
   assert(Array.isArray(s.objects));
   const occupied = new Set<number>();
+  const positions = new Set<string>(),
+    defenseIds = new Set<number>(),
+    zoneMembers = new Map<number, number>(),
+    zoneGates = new Map<number, number>();
+  const modern = s.nextDefenseId !== undefined || s.nextZoneId !== undefined;
+  if (modern) assert(integer(s.nextDefenseId, 1) && integer(s.nextZoneId, 1));
+  if (!modern) assert(s.objects.every((o) => o && o.id === undefined));
+  for (const z of s.zones ?? []) if (modern) assert(z.id < s.nextZoneId!);
   for (const o of s.objects) {
     assert(o && Object.hasOwn(TYPES, o.kind) && cell(o.i) && integer(o.hp) && terrain(o.base));
     assert(o.owner === undefined || integer(o.owner, 1));
+    if (modern) {
+      assert(integer(o.id, 1, s.nextDefenseId! - 1) && !defenseIds.has(o.id));
+      defenseIds.add(o.id);
+    }
+    if (o.zoneId !== undefined) {
+      zoneMembers.set(o.zoneId, (zoneMembers.get(o.zoneId) ?? 0) + 1);
+      if (o.kind === 'gate') zoneGates.set(o.zoneId, (zoneGates.get(o.zoneId) ?? 0) + 1);
+    }
     assert(o.open === undefined || (o.kind === 'gate' && typeof o.open === 'boolean'));
     assert(
       o.zoneId === undefined ||
@@ -160,6 +180,17 @@ export function decodeSnapshot(input: unknown): Snapshot {
       assert(o.kind !== 'wall' || (w.cells[o.i] === Terrain.Wall && o.hp > 0));
       occupied.add(o.i);
     }
+    // Exact duplicate positions are never legal. Adjacent overlapping wall discs
+    // are intentionally permitted by fortification construction.
+    const point = o.point ?? [(o.i % w.n) + 0.5, Math.floor(o.i / w.n) + 0.5];
+    const key = point.join(',');
+    assert(!positions.has(key));
+    positions.add(key);
+  }
+  for (const z of s.zones ?? []) {
+    const count = zoneMembers.get(z.id) ?? 0;
+    assert(count <= z.segments && (zoneGates.get(z.id) ?? 0) <= 1);
+    if (modern && s.phase === 'plan') assert(count > 0);
   }
   assert(
     Array.isArray(s.history) &&
@@ -181,7 +212,16 @@ export function decodeSnapshot(input: unknown): Snapshot {
           field.every((x) => integer(x, -1, maxCell)),
       );
   }
-  return structuredClone(s);
+  const result = structuredClone(s);
+  if (!modern) {
+    result.objects = result.objects.map((o, i) => ({ ...o, id: i + 1 }));
+    result.nextDefenseId = result.objects.length + 1;
+    result.nextZoneId = Math.max(0, ...(result.zones ?? []).map((z) => z.id)) + 1;
+    // Historic ghost zones are only discarded in planning, never during an epidemic.
+    if (result.phase === 'plan' && result.zones)
+      result.zones = result.zones.filter((z) => (zoneMembers.get(z.id) ?? 0) > 0);
+  }
+  return result as Snapshot & { objects: Defense[]; nextDefenseId: number; nextZoneId: number };
 }
 export function checksum(state: Snapshot): string {
   const serialized = JSON.stringify(state, (_, value: unknown) =>

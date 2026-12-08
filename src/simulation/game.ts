@@ -4,13 +4,25 @@ import { pass, neighbors, cloneWorld } from '../world/grid.ts';
 import { Terrain } from '../world/types.ts';
 import { Ground, positionCell, unitPosition } from '../world/surface.ts';
 import type { Point, World } from '../world/types.ts';
-import { buildFortification } from '../defense/zones.ts';
-import { place, remove, placeSurface, removeSurface, toggleGate } from '../defense/construction.ts';
+import { buildFortification, planFortification } from '../defense/zones.ts';
+import {
+  place,
+  remove,
+  placeSurface,
+  removeSurface,
+  toggleGate,
+  removeDefense,
+  setGate,
+  removeZone,
+  placementError,
+  findAt,
+  gateAt,
+} from '../defense/construction.ts';
 import { infect } from '../infection/system.ts';
 import { RouteCache } from '../navigation/routes.ts';
 import { UnitRegistry } from '../entities/registry.ts';
 import { Events, isCommand, LOCAL_PLAYER } from './commands.ts';
-import type { Command, CommandEntry } from './commands.ts';
+import type { Command, CommandEntry, CommandResult, CommandError } from './commands.ts';
 import { SurfaceMovement } from './surface-movement.ts';
 import { systems } from './systems.ts';
 import type { Metric, NavigationState } from './systems.ts';
@@ -37,6 +49,8 @@ export class GameSession implements State {
   phase: Phase = 'plan';
   tick = 0;
   objects: Defense[] = [];
+  nextDefenseId = 1;
+  nextZoneId = 1;
   zones?: State['zones'];
   saved = 0;
   dead = 0;
@@ -44,7 +58,11 @@ export class GameSession implements State {
   terrainRevision = 0;
   readonly terrainEdits = new Map<number, number>();
 
-  constructor(g: World, options: Partial<Scenario> = {}, restored?: Snapshot) {
+  constructor(
+    g: World,
+    options: Partial<Scenario> = {},
+    restored?: ReturnType<typeof decodeSnapshot>,
+  ) {
     this.g = cloneWorld(g);
     if (g.real && g.geography) {
       this.ground = new Ground(this.g);
@@ -59,6 +77,8 @@ export class GameSession implements State {
       this.random.restore(restored.rng);
       for (const entry of restored.history) this.history.push(entry);
       this.objects = restored.objects;
+      this.nextDefenseId = restored.nextDefenseId;
+      this.nextZoneId = restored.nextZoneId;
       this.zones = restored.zones;
       this.ground?.updateWalls(this.objects);
       if (this.ground) {
@@ -137,7 +157,7 @@ export class GameSession implements State {
   }
 
   placeAt(kind: DefenseKind, point: Point) {
-    if (this.ground && !this.ground.inside(point)) return false;
+    if (!point.every((v) => Number.isFinite(v) && v >= 0 && v < this.g.n)) return false;
     const i = positionCell(this.g, point);
     return this.ground
       ? this.dispatch({ type: 'place', kind, i, point, player: LOCAL_PLAYER })
@@ -156,7 +176,7 @@ export class GameSession implements State {
     });
   }
   removeAt(point: Point) {
-    if (this.ground && !this.ground.inside(point)) return false;
+    if (!point.every((v) => Number.isFinite(v) && v >= 0 && v < this.g.n)) return false;
     const i = positionCell(this.g, point);
     return this.ground
       ? this.dispatch({ type: 'remove', i, point, player: LOCAL_PLAYER })
@@ -179,7 +199,78 @@ export class GameSession implements State {
   start() {
     return this.dispatch({ type: 'start', player: LOCAL_PLAYER });
   }
+  // Legacy boolean entry point remains available to tests and old UI.
   dispatch(input: unknown): boolean {
+    return this.execute(input).ok;
+  }
+  execute(input: unknown): CommandResult {
+    const reject = (reason: CommandError, detail?: string): CommandResult => ({
+      ok: false,
+      reason,
+      actualCost: 0,
+      ...(detail ? { detail } : {}),
+    });
+    if (this.closed || this.running) return reject('busy');
+    if (!isCommand(input)) return reject('invalidCommand');
+    if (input.player !== LOCAL_PLAYER) return reject('forbidden');
+    if (
+      this.phase === 'end' ||
+      (this.phase !== 'plan' && !['toggleGate', 'toggleGateId'].includes(input.type))
+    )
+      return reject('wrongPhase');
+    if (
+      'i' in input &&
+      (input.i >= this.g.cells.length ||
+        (input.point &&
+          (!this.ground?.inside(input.point) || positionCell(this.g, input.point) !== input.i)))
+    )
+      return reject('outsideMap');
+    if (input.type === 'place') {
+      const error = placementError(this, input.kind, input.i, input.point);
+      if (error) return reject(error);
+    }
+    let affected: Defense | undefined;
+    if (input.type === 'removeDefense' || input.type === 'toggleGateId')
+      affected = this.objects.find((o) => o.id === input.id);
+    else if (input.type === 'remove')
+      affected = this.ground
+        ? findAt(this, input.point ?? unitPosition(this.g, input.i))
+        : this.objects.find((o) => o.i === input.i);
+    else if (input.type === 'toggleGate')
+      affected = gateAt(this, input.point ?? unitPosition(this.g, input.i));
+    if (['removeDefense', 'toggleGateId', 'remove', 'toggleGate'].includes(input.type)) {
+      if (!affected) return reject('missingObject');
+      if ((affected.owner ?? LOCAL_PLAYER) !== input.player) return reject('forbidden');
+      if (
+        (input.type === 'toggleGate' || input.type === 'toggleGateId') &&
+        affected.kind !== 'gate'
+      )
+        return reject('wrongKind');
+    }
+    if (input.type === 'removeZone' && !this.zones?.some((z) => z.id === input.id))
+      return reject('missingObject');
+    const before = this.budget,
+      firstNewId = this.nextDefenseId;
+    const zoneIds =
+      input.type === 'removeZone'
+        ? this.objects.filter((o) => o.zoneId === input.id).map((o) => o.id)
+        : [];
+    if (!this.applyCommand(input)) {
+      if (input.type === 'fortify') {
+        const plan = planFortification(this, input.points, input.zone);
+        return reject(plan.cost > this.budget ? 'insufficientFunds' : 'rejected', plan.error);
+      }
+      if (input.type === 'toggleGate' || input.type === 'toggleGateId') return reject('unitInWay');
+      return reject('rejected');
+    }
+    const affectedIds = [
+      ...zoneIds,
+      ...(affected ? [affected.id] : []),
+      ...this.objects.filter((o) => o.id >= firstNewId).map((o) => o.id),
+    ];
+    return { ok: true, actualCost: before - this.budget, affectedIds };
+  }
+  private applyCommand(input: unknown): boolean {
     if (this.closed || this.running || !isCommand(input) || input.player !== LOCAL_PLAYER)
       return false;
     this.running = true;
@@ -211,6 +302,23 @@ export class GameSession implements State {
             ...(input.point ? { point: [...input.point] as Point } : {}),
             player,
           };
+          break;
+        case 'removeDefense':
+        case 'toggleGateId': {
+          const object = this.objects.find((o) => o.id === input.id);
+          if (!object) return false;
+          if (
+            !(input.type === 'removeDefense'
+              ? removeDefense(this, object, player)
+              : setGate(this, object, player))
+          )
+            return false;
+          command = { type: input.type, id: input.id, player };
+          break;
+        }
+        case 'removeZone':
+          if (!removeZone(this, input.id, player)) return false;
+          command = { type: input.type, id: input.id, player };
           break;
         case 'start':
           if (!this.begin()) return false;
@@ -323,6 +431,8 @@ export class GameSession implements State {
       tick: this.tick,
       units: structuredClone(this.units),
       objects: structuredClone(this.objects),
+      nextDefenseId: this.nextDefenseId,
+      nextZoneId: this.nextZoneId,
       ...(this.zones ? { zones: structuredClone(this.zones) } : {}),
       saved: this.saved,
       dead: this.dead,

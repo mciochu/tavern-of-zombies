@@ -44,7 +44,7 @@ export function planFortification(
   s: State,
   points: Point[],
   zone: boolean,
-): { objects: Defense[]; cost: number; target?: Point; error?: string } {
+): { objects: Omit<Defense, 'id'>[]; cost: number; target?: Point; error?: string } {
   const fail = (error: string) => ({ objects: [], cost: 0, error });
   const ground = s.ground;
   if (!ground || s.phase !== 'plan')
@@ -53,8 +53,8 @@ export function planFortification(
     return fail('Nieprawidłowy obrys lub osiągnięty limit stref.');
   if (!points.every((p) => ground.inside(p))) return fail('Obrys poza mapą.');
   const metres = ground.metres,
-    objects: Defense[] = [];
-  const id = zone ? Math.max(0, ...(s.zones ?? []).map((z) => z.id)) + 1 : undefined;
+    objects: Omit<Defense, 'id'>[] = [];
+  const id = zone ? s.nextZoneId : undefined;
   const count = zone ? points.length : 1;
   if (zone && polygonArea(points) * metres * metres < 100)
     return fail('Strefa musi mieć co najmniej 100 m².');
@@ -141,8 +141,7 @@ export function buildFortification(s: State, points: Point[], zone: boolean, pla
   const plan = planFortification(s, points, zone);
   if (plan.error) return false;
   for (const o of plan.objects) {
-    o.owner = player;
-    s.objects.push(o);
+    s.objects.push({ ...o, owner: player, id: s.nextDefenseId++ });
   }
   s.budget -= plan.cost;
   s.terrainRevision++;
@@ -155,6 +154,7 @@ export function buildFortification(s: State, points: Point[], zone: boolean, pla
       segments: plan.objects.length,
     };
     (s.zones ??= []).push(z);
+    s.nextZoneId++;
   }
   return true;
 }
